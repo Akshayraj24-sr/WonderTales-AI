@@ -18,7 +18,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUser, useFirestore, useCollection } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useAuth } from '@/firebase';
 import { useRouter } from 'next/navigation';
@@ -39,15 +39,15 @@ export default function DashboardPage() {
   const [isLoadingStory, setIsLoadingStory] = useState(false);
 
   // Get child profiles
-  const childProfilesQuery = React.useMemo(() => {
-    if (!user) return null;
+  const childProfilesQuery = useMemoFirebase(() => {
+    if (!user || !db) return null;
     return collection(db, 'users', user.uid, 'childProfiles');
   }, [user, db]);
   const { data: childProfiles } = useCollection(childProfilesQuery as any);
 
   // Get recent stories
-  const recentStoriesQuery = React.useMemo(() => {
-    if (!user || !childProfiles?.[0]) return null;
+  const recentStoriesQuery = useMemoFirebase(() => {
+    if (!user || !db || !childProfiles?.[0]) return null;
     return query(
       collection(db, 'users', user.uid, 'childProfiles', childProfiles[0].id, 'stories'),
       orderBy('createdAt', 'desc'),
