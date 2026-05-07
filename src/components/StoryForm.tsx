@@ -102,27 +102,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       transition={{ duration: 0.5, ease: "easeOut" }}
     >
       <Card className="w-full max-w-3xl mx-auto shadow-[0_32px_64px_-16px_rgba(0,0,0,0.15)] border-none bg-white/95 backdrop-blur-2xl overflow-hidden rounded-[3.5rem] relative">
-        <div className="absolute top-6 right-8 z-10">
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  onClick={handleMagicSuggestion}
-                  className="h-12 w-12 rounded-full bg-white shadow-md hover:bg-primary/10 hover:scale-110 transition-all text-primary"
-                >
-                  <Wand2 className="h-6 w-6" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent className="rounded-xl font-bold bg-accent text-white border-none">
-                <p>Magic Suggestion!</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-
-        <CardHeader className="text-center bg-gradient-to-b from-primary/15 to-transparent pb-10 pt-12 relative">
+        <CardHeader className="text-center bg-gradient-to-b from-primary/15 to-transparent pb-6 pt-12 relative">
           <div className="flex justify-center mb-6">
             <motion.div 
               className="relative"
@@ -148,7 +128,30 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
           </CardDescription>
         </CardHeader>
         
-        <CardContent className="p-8 md:p-14 space-y-10">
+        <CardContent className="p-8 md:p-14 pt-4 space-y-8">
+          {/* Integrated AI Suggestion Button */}
+          <div className="flex justify-end items-center gap-3 mb-6">
+            <span className="text-sm font-bold text-muted-foreground italic">Stuck? Try AI magic!</span>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button 
+                    type="button"
+                    variant="ghost" 
+                    onClick={handleMagicSuggestion}
+                    className="h-14 px-6 rounded-2xl bg-primary/10 hover:bg-primary/20 hover:scale-105 transition-all text-primary font-bold gap-3 shadow-inner border border-primary/20"
+                  >
+                    <Wand2 className="h-6 w-6" />
+                    <span>Magic Suggestion</span>
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="rounded-xl font-bold bg-accent text-white border-none">
+                  <p>Spark a new idea!</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+
           <form onSubmit={handleSubmit(onFinalSubmit)} className="space-y-12">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
               {/* Character Name */}
@@ -298,15 +301,6 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                     <Zap className="h-9 w-9" /> Create My Story! <ChevronRight className="h-8 w-8 group-hover:translate-x-2 transition-transform" />
                   </span>
                 )}
-              </Button>
-              
-              <Button 
-                type="button" 
-                variant="ghost" 
-                onClick={handleMagicSuggestion}
-                className="w-full text-lg font-bold text-muted-foreground hover:text-primary gap-2"
-              >
-                <Dices className="h-5 w-5" /> Stuck? Use Magic Suggestion
               </Button>
               
               <p className="text-center text-muted-foreground font-semibold mt-8 flex items-center justify-center gap-2">
