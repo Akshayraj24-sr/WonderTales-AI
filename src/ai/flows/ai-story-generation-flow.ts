@@ -1,6 +1,7 @@
+
 'use server';
 /**
- * @fileOverview A Genkit flow for generating whimsical, 5-chapter children's stories.
+ * @fileOverview A Genkit flow for generating whimsical, 5-chapter interactive children's stories.
  *
  * - generateAIStory - A function that handles the AI story generation process.
  * - StoryInput - The input type for the generateAIStory function.
@@ -9,28 +10,31 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
+import { googleAI } from '@genkit-ai/google-genai';
 
 const StoryInputSchema = z.object({
   characterName: z.string().describe('The name of the main character.'),
-  characterType: z
-    .string()
-    .describe('The type of character (e.g., wizard, dinosaur, princess, robot).'),
+  characterType: z.string().describe('The type of character (e.g., wizard, dinosaur, princess, robot).'),
   setting: z.string().describe('The setting of the story (e.g., forest, space, ocean).'),
-  magicalObject: z
-    .string()
-    .describe('A magical object in the story (e.g., wand, rocket, map).'),
+  magicalObject: z.string().describe('A magical object in the story (e.g., wand, rocket, map).'),
 });
 export type StoryInput = z.infer<typeof StoryInputSchema>;
 
-const ChapterSchema = z.object({
-  chapter_title: z.string().describe('The title of the chapter.'),
-  story_text: z
-    .string()
-    .describe('The story text for the chapter, typically 3-4 sentences long.'),
-  emoji_illustration: z.string().describe('A single emoji character illustrating the chapter.'),
+const ChoiceSchema = z.object({
+  id: z.string(),
+  text: z.string().describe('The descriptive text of the choice.'),
 });
 
-const StoryOutputSchema = z.array(ChapterSchema).length(5);
+const ChapterSchema = z.object({
+  chapter_number: z.number(),
+  chapter_title: z.string().describe('The title of the chapter.'),
+  story_text: z.string().describe('The story text for the chapter, typically 4-5 sentences long.'),
+  emoji_illustration: z.string().describe('A single emoji character illustrating the chapter.'),
+  image_prompt: z.string().describe('A detailed prompt for AI image generation in Disney/Pixar style.'),
+  choices: z.array(ChoiceSchema).describe('2-3 choices for the reader to decide what happens next.'),
+});
+
+const StoryOutputSchema = z.array(ChapterSchema);
 export type StoryOutput = z.infer<typeof StoryOutputSchema>;
 
 export async function generateAIStory(input: StoryInput): Promise<StoryOutput> {
@@ -40,23 +44,19 @@ export async function generateAIStory(input: StoryInput): Promise<StoryOutput> {
 const storyGeneratorPrompt = ai.definePrompt({
   name: 'storyGeneratorPrompt',
   input: { schema: StoryInputSchema },
-  output: { schema: StoryOutputSchema },
-  prompt: `You are a whimsical storyteller for children. Generate a fun, age-appropriate, 5-chapter story based on the following details. Each chapter should be 3-4 sentences long and include a single emoji illustration that perfectly matches the chapter's content. The entire story must be returned as a JSON array of chapter objects.
+  output: { schema: ChapterSchema },
+  prompt: `You are a world-class whimsical storyteller for children, similar to Disney or Pixar writers. 
+Generate a magical first chapter of a story based on the details below. 
 
-Here are the story details:
-Main Character Name: {{{characterName}}}
-Main Character Type: {{{characterType}}}
+The story should be immersive, emotional, and age-appropriate. 
+
+Details:
+Character: {{{characterName}}} (a {{{characterType}}})
 Setting: {{{setting}}}
 Magical Object: {{{magicalObject}}}
 
-Return the story as a JSON array of 5 chapters, where each chapter object has the following structure:
-{
-  "chapter_title": "Chapter Title Here",
-  "story_text": "Story text for the chapter (3-4 sentences).",
-  "emoji_illustration": "✨"
-}
-
-Ensure the output is valid JSON and contains exactly 5 chapters.`,
+Provide exactly 3 interactive choices for the child to decide what happens next. 
+Also provide a 'image_prompt' that describes the scene visually in high-quality 3D cartoon style.`,
 });
 
 const aiStoryGenerationFlow = ai.defineFlow(
@@ -66,7 +66,39 @@ const aiStoryGenerationFlow = ai.defineFlow(
     outputSchema: StoryOutputSchema,
   },
   async (input) => {
-    const { output } = await storyGeneratorPrompt(input);
-    return output!;
+    // We generate the first chapter initially
+    const { output: chapter1 } = await storyGeneratorPrompt(input);
+    
+    // In a production app, we would also trigger image generation here.
+    // For this MVP, we return the chapter as the start of a story list.
+    return [chapter1!];
   },
 );
+
+// Flow to continue the story based on a choice
+const ContinueStoryInputSchema = z.object({
+  previousChapters: z.array(ChapterSchema),
+  selectedChoice: z.string(),
+  originalInput: StoryInputSchema,
+});
+
+export async function continueStory(input: z.infer<typeof ContinueStoryInputSchema>): Promise<StoryOutput> {
+  const continuePrompt = ai.definePrompt({
+    name: 'continueStoryPrompt',
+    input: { schema: ContinueStoryInputSchema },
+    output: { schema: ChapterSchema },
+    prompt: `Continue the story for {{{originalInput.characterName}}}. 
+The user chose: "{{{selectedChoice}}}". 
+Previous Story context:
+{{#each previousChapters}}
+Chapter {{chapter_number}}: {{story_text}}
+{{/each}}
+
+Write the next chapter (Chapter {{add previousChapters.length 1}}). 
+Keep it whimsical and exciting. 
+Provide 3 new choices for the next step, UNLESS it's Chapter 5, then provide no choices and end the story happily.`,
+  });
+
+  const { output: nextChapter } = await continuePrompt(input);
+  return [...input.previousChapters, nextChapter!];
+}

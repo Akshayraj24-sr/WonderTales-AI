@@ -1,0 +1,280 @@
+
+"use client"
+
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Plus, 
+  BookOpen, 
+  Trophy, 
+  Activity, 
+  Settings, 
+  LogOut, 
+  PlusCircle,
+  Sparkles,
+  ChevronRight,
+  Heart
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useUser, useFirestore, useCollection } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useAuth } from '@/firebase';
+import { useRouter } from 'next/navigation';
+import { StoryForm } from '@/components/StoryForm';
+import { StoryBook } from '@/components/StoryBook';
+import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/ai-story-generation-flow';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
+
+export default function DashboardPage() {
+  const { user, isUserLoading } = useUser();
+  const auth = useAuth();
+  const db = useFirestore();
+  const router = useRouter();
+  
+  const [view, setView] = useState<'hub' | 'creator' | 'reader'>('hub');
+  const [currentStory, setCurrentStory] = useState<StoryOutput | null>(null);
+  const [currentInput, setCurrentInput] = useState<StoryInput | null>(null);
+  const [isLoadingStory, setIsLoadingStory] = useState(false);
+
+  // Get child profiles
+  const childProfilesQuery = React.useMemo(() => {
+    if (!user) return null;
+    return collection(db, 'users', user.uid, 'childProfiles');
+  }, [user, db]);
+  const { data: childProfiles } = useCollection(childProfilesQuery as any);
+
+  // Get recent stories
+  const recentStoriesQuery = React.useMemo(() => {
+    if (!user || !childProfiles?.[0]) return null;
+    return query(
+      collection(db, 'users', user.uid, 'childProfiles', childProfiles[0].id, 'stories'),
+      orderBy('createdAt', 'desc'),
+      limit(4)
+    );
+  }, [user, childProfiles, db]);
+  const { data: recentStories } = useCollection(recentStoriesQuery as any);
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push('/login');
+    }
+  }, [user, isUserLoading, router]);
+
+  const handleLogout = () => {
+    signOut(auth);
+  };
+
+  const handleGenerateStory = async (input: StoryInput) => {
+    setIsLoadingStory(true);
+    try {
+      const story = await generateAIStory(input);
+      setCurrentStory(story);
+      setCurrentInput(input);
+      setView('reader');
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsLoadingStory(false);
+    }
+  };
+
+  if (isUserLoading || !user) return null;
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+      {/* Sidebar Navigation */}
+      <aside className="w-full md:w-64 bg-white border-r border-slate-200 p-6 flex flex-col gap-8">
+        <div className="flex items-center gap-2 mb-4">
+          <Sparkles className="h-8 w-8 text-primary" />
+          <span className="text-2xl font-headline font-bold text-accent">WonderTales</span>
+        </div>
+
+        <nav className="flex-1 space-y-2">
+          <NavBtn icon={<Activity className="h-5 w-5" />} label="Dashboard" active={view === 'hub'} onClick={() => setView('hub')} />
+          <NavBtn icon={<PlusCircle className="h-5 w-5" />} label="Create Story" active={view === 'creator'} onClick={() => setView('creator')} />
+          <NavBtn icon={<BookOpen className="h-5 w-5" />} label="My Library" active={false} onClick={() => {}} />
+          <NavBtn icon={<Trophy className="h-5 w-5" />} label="Achievements" active={false} onClick={() => {}} />
+          <NavBtn icon={<Settings className="h-5 w-5" />} label="Parent Settings" active={false} onClick={() => {}} />
+        </nav>
+
+        <div className="pt-6 border-t border-slate-100">
+          <div className="flex items-center gap-3 mb-6">
+            <Avatar className="h-10 w-10 border-2 border-primary/20">
+              <AvatarImage src={`https://picsum.photos/seed/${user.uid}/100/100`} />
+              <AvatarFallback>{user.displayName?.[0]}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold truncate">{user.displayName}</p>
+              <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+            </div>
+          </div>
+          <Button variant="ghost" className="w-full justify-start gap-3 text-destructive hover:bg-destructive/10 rounded-xl" onClick={handleLogout}>
+            <LogOut className="h-5 w-5" /> Logout
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex-1 p-4 md:p-10 overflow-auto">
+        <AnimatePresence mode="wait">
+          {view === 'hub' && (
+            <motion.div 
+              key="hub"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="max-w-6xl mx-auto space-y-10"
+            >
+              <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div>
+                  <h1 className="text-4xl font-headline font-bold text-foreground">Welcome Back, {user.displayName?.split(' ')[0]}!</h1>
+                  <p className="text-lg text-muted-foreground font-medium">Which world shall we explore today?</p>
+                </div>
+                <Button 
+                  size="lg" 
+                  className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2"
+                  onClick={() => setView('creator')}
+                >
+                  <Plus className="h-6 w-6" /> Create New Tale
+                </Button>
+              </header>
+
+              {/* Child Profiles Section */}
+              <section>
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+                    <Heart className="h-6 w-6 text-pink-500" /> Child Profiles
+                  </h2>
+                  <Button variant="ghost" className="font-bold text-primary">Manage Profiles</Button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                  {childProfiles?.map((profile: any) => (
+                    <Card key={profile.id} className="glass rounded-[2rem] hover:shadow-xl transition-all cursor-pointer group">
+                      <CardContent className="p-6 flex flex-col items-center">
+                        <Avatar className="h-24 w-24 mb-4 ring-4 ring-white group-hover:ring-primary/40 transition-all">
+                          <AvatarImage src={profile.avatarUrl || `https://picsum.photos/seed/${profile.id}/200/200`} />
+                          <AvatarFallback>{profile.name[0]}</AvatarFallback>
+                        </Avatar>
+                        <h3 className="text-xl font-bold mb-1">{profile.name}</h3>
+                        <p className="text-sm text-muted-foreground font-medium">{profile.readingLevel || 'Early Reader'}</p>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  <button className="border-2 border-dashed border-slate-200 rounded-[2rem] p-6 flex flex-col items-center justify-center gap-3 hover:border-primary/40 hover:bg-primary/5 transition-all group">
+                    <div className="bg-slate-100 p-3 rounded-full group-hover:bg-primary/20">
+                      <Plus className="h-8 w-8 text-slate-400 group-hover:text-primary" />
+                    </div>
+                    <span className="font-bold text-slate-400 group-hover:text-primary">Add Profile</span>
+                  </button>
+                </div>
+              </section>
+
+              {/* Recent Stories & Activity */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+                <div className="lg:col-span-2 space-y-6">
+                  <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+                    <BookOpen className="h-6 w-6 text-blue-500" /> Recent Stories
+                  </h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {recentStories?.length ? recentStories.map((story: any) => (
+                      <Card key={story.id} className="glass rounded-[2rem] overflow-hidden hover:shadow-lg transition-all">
+                        <div className="h-40 bg-primary/20 flex items-center justify-center text-6xl">
+                          {story.coverImageUrl ? (
+                             <img src={story.coverImageUrl} className="w-full h-full object-cover" alt={story.title} />
+                          ) : '✨'}
+                        </div>
+                        <CardContent className="p-6">
+                          <h3 className="text-xl font-bold mb-2">{story.title}</h3>
+                          <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{story.summary}</p>
+                          <Button variant="secondary" className="w-full rounded-xl font-bold">Continue Reading</Button>
+                        </CardContent>
+                      </Card>
+                    )) : (
+                      <div className="col-span-2 py-20 glass rounded-[2rem] flex flex-col items-center text-center px-6">
+                        <BookOpen className="h-12 w-12 text-slate-300 mb-4" />
+                        <h3 className="text-xl font-bold mb-2">No stories yet</h3>
+                        <p className="text-muted-foreground max-w-xs mb-6">Create your first magical adventure to see it here!</p>
+                        <Button onClick={() => setView('creator')} className="rounded-full px-8">Let's Create!</Button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+                    <Trophy className="h-6 w-6 text-yellow-500" /> Achievements
+                  </h2>
+                  <div className="space-y-4">
+                    <AchievementItem icon="🌟" title="First Storyteller" desc="Generated your first story" date="Unlocked 2 days ago" />
+                    <AchievementItem icon="📚" title="Bookworm" desc="Read for 1 hour total" date="In progress (80%)" />
+                    <AchievementItem icon="🎨" title="Art Lover" desc="Viewed 50 illustrations" date="Locked" />
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {view === 'creator' && (
+            <motion.div
+              key="creator"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+            >
+              <div className="mb-8">
+                <Button variant="ghost" className="font-bold gap-2 mb-4" onClick={() => setView('hub')}>
+                  <ChevronRight className="h-4 w-4 rotate-180" /> Back to Hub
+                </Button>
+                <h1 className="text-4xl font-headline font-bold text-foreground">Create a Magical Tale</h1>
+              </div>
+              <StoryForm onSubmit={handleGenerateStory} isLoading={isLoadingStory} />
+            </motion.div>
+          )}
+
+          {view === 'reader' && currentStory && (
+            <motion.div
+              key="reader"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <StoryBook 
+                story={currentStory} 
+                input={currentInput!} 
+                onReset={() => setView('hub')} 
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
+    </div>
+  );
+}
+
+function NavBtn({ icon, label, active, onClick }: { icon: any, label: string, active: boolean, onClick: () => void }) {
+  return (
+    <Button 
+      variant={active ? "secondary" : "ghost"} 
+      className={`w-full justify-start gap-4 h-12 rounded-xl text-lg font-bold transition-all ${active ? "bg-primary/20 text-accent shadow-sm" : "text-slate-500"}`}
+      onClick={onClick}
+    >
+      {icon} {label}
+    </Button>
+  );
+}
+
+function AchievementItem({ icon, title, desc, date }: { icon: string, title: string, desc: string, date: string }) {
+  const isLocked = date === 'Locked';
+  return (
+    <div className={`glass p-4 rounded-2xl flex items-center gap-4 ${isLocked ? 'opacity-50 grayscale' : ''}`}>
+      <div className="text-3xl">{icon}</div>
+      <div className="flex-1 min-w-0">
+        <h4 className="font-bold text-foreground truncate">{title}</h4>
+        <p className="text-xs text-muted-foreground font-medium">{desc}</p>
+        <p className="text-[10px] text-primary font-bold mt-1 uppercase tracking-wider">{date}</p>
+      </div>
+    </div>
+  );
+}

@@ -1,10 +1,11 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 240 10% 98%;
+    --background: 240 100% 98%;
     --foreground: 260 20% 15%;
     --card: 0 0% 100%;
     --card-foreground: 260 20% 15%;
@@ -16,14 +17,14 @@
     --secondary-foreground: 240 50% 30%;
     --muted: 240 10% 94%;
     --muted-foreground: 240 5% 45%;
-    --accent: 240 50% 58%;
+    --accent: 260 80% 65%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
     --border: 240 10% 90%;
     --input: 240 10% 90%;
     --ring: 260 100% 81%;
-    --radius: 1.5rem;
+    --radius: 2rem;
   }
 }
 
@@ -32,37 +33,54 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground selection:bg-primary/30;
+    @apply bg-background text-foreground font-body;
+    background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                      radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                      radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+    background-attachment: fixed;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline;
   }
 }
 
-.perspective-1000 {
-  perspective: 1000px;
+.font-body {
+  font-family: 'Nunito', sans-serif;
 }
 
-.backface-hidden {
-  backface-visibility: hidden;
+.font-headline {
+  font-family: 'Fredoka', sans-serif;
 }
 
-.preserve-3d {
-  transform-style: preserve-3d;
-}
-
-.flip-card-inner {
-  transition: transform 0.6s;
-  transform-style: preserve-3d;
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
 }
 
 .rainbow-bg {
   background: linear-gradient(135deg, #fce4ec 0%, #f3e5f5 25%, #e8eaf6 50%, #e3f2fd 75%, #e0f2f1 100%);
 }
 
+.magical-glow {
+  box-shadow: 0 0 20px rgba(167, 139, 250, 0.3);
+}
+
 .storybook-page {
+  background: #fff;
   background-image: 
-    linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,1) 5%, rgba(255,255,255,1) 95%, rgba(255,255,255,0) 100%),
-    linear-gradient(rgba(0,0,0,0.05) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 2rem;
+    linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px),
+    linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
 }
