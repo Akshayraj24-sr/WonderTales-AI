@@ -10,8 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
+        body: ['PT Sans', 'sans-serif'],
+        headline: ['PT Sans', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
@@ -88,10 +88,25 @@ export default {
             height: '0',
           },
         },
+        'page-flip-next': {
+          '0%': { transform: 'rotateY(0deg)', transformOrigin: 'left' },
+          '100%': { transform: 'rotateY(-180deg)', transformOrigin: 'left' },
+        },
+        'page-flip-prev': {
+          '0%': { transform: 'rotateY(0deg)', transformOrigin: 'right' },
+          '100%': { transform: 'rotateY(180deg)', transformOrigin: 'right' },
+        },
+        'float': {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' },
+        }
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'page-flip-next': 'page-flip-next 0.6s ease-in-out',
+        'page-flip-prev': 'page-flip-prev 0.6s ease-in-out',
+        'float': 'float 3s ease-in-out infinite',
       },
     },
   },
