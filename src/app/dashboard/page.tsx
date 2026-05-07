@@ -19,14 +19,16 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useAuth } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { StoryForm } from '@/components/StoryForm';
 import { StoryBook } from '@/components/StoryBook';
+import { ProfileSettings } from '@/components/ProfileSettings';
+import { AppPreferences } from '@/components/AppPreferences';
 import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/ai-story-generation-flow';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,10 +44,17 @@ export default function DashboardPage() {
   const db = useFirestore();
   const router = useRouter();
   
-  const [view, setView] = useState<'hub' | 'creator' | 'reader'>('hub');
+  const [view, setView] = useState<'hub' | 'creator' | 'reader' | 'profile' | 'preferences'>('hub');
   const [currentStory, setCurrentStory] = useState<StoryOutput | null>(null);
   const [currentInput, setCurrentInput] = useState<StoryInput | null>(null);
   const [isLoadingStory, setIsLoadingStory] = useState(false);
+
+  // Get user profile data for the dropdown
+  const userDocRef = useMemoFirebase(() => {
+    if (!user || !db) return null;
+    return doc(db, 'users', user.uid);
+  }, [user, db]);
+  const { data: profileData } = useDoc(userDocRef);
 
   // Get child profiles
   const childProfilesQuery = useMemoFirebase(() => {
@@ -105,7 +114,7 @@ export default function DashboardPage() {
           <NavBtn icon={<PlusCircle className="h-5 w-5" />} label="Create Story" active={view === 'creator'} onClick={() => setView('creator')} />
           <NavBtn icon={<BookOpen className="h-5 w-5" />} label="My Library" active={false} onClick={() => {}} />
           <NavBtn icon={<Trophy className="h-5 w-5" />} label="Achievements" active={false} onClick={() => {}} />
-          <NavBtn icon={<Settings className="h-5 w-5" />} label="Parent Settings" active={false} onClick={() => {}} />
+          <NavBtn icon={<Settings className="h-5 w-5" />} label="App Settings" active={view === 'preferences'} onClick={() => setView('preferences')} />
         </nav>
       </aside>
 
@@ -117,12 +126,12 @@ export default function DashboardPage() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-14 gap-3 px-4 rounded-2xl hover:bg-white/50 border border-transparent hover:border-slate-200 transition-all">
                 <div className="text-right hidden sm:block">
-                  <p className="text-sm font-bold text-foreground">{user.displayName}</p>
+                  <p className="text-sm font-bold text-foreground">{profileData?.username || user.displayName}</p>
                   <p className="text-xs text-muted-foreground font-medium">{user.email}</p>
                 </div>
                 <Avatar className="h-10 w-10 ring-2 ring-primary/20">
-                  <AvatarImage src={`https://picsum.photos/seed/${user.uid}/100/100`} />
-                  <AvatarFallback>{user.displayName?.[0] || 'U'}</AvatarFallback>
+                  <AvatarImage src={profileData?.avatarUrl || `https://picsum.photos/seed/${user.uid}/100/100`} />
+                  <AvatarFallback>{profileData?.username?.[0] || user.displayName?.[0] || 'U'}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
@@ -132,10 +141,16 @@ export default function DashboardPage() {
                 <p className="text-sm text-muted-foreground">{user.email}</p>
               </div>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="rounded-xl h-11 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3">
+              <DropdownMenuItem 
+                onClick={() => setView('profile')}
+                className="rounded-xl h-11 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3"
+              >
                 <UserCircle className="h-5 w-5" /> Profile Settings
               </DropdownMenuItem>
-              <DropdownMenuItem className="rounded-xl h-11 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3">
+              <DropdownMenuItem 
+                onClick={() => setView('preferences')}
+                className="rounded-xl h-11 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3"
+              >
                 <Settings className="h-5 w-5" /> App Preferences
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -160,7 +175,9 @@ export default function DashboardPage() {
             >
               <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
-                  <h1 className="text-4xl font-headline font-bold text-foreground">Welcome Back, {user.displayName?.split(' ')[0]}!</h1>
+                  <h1 className="text-4xl font-headline font-bold text-foreground">
+                    Welcome Back, {profileData?.username?.split(' ')[0] || user.displayName?.split(' ')[0]}!
+                  </h1>
                   <p className="text-lg text-muted-foreground font-medium">Which world shall we explore today?</p>
                 </div>
                 <Button 
@@ -276,6 +293,28 @@ export default function DashboardPage() {
                 input={currentInput!} 
                 onReset={() => setView('hub')} 
               />
+            </motion.div>
+          )}
+
+          {view === 'profile' && (
+            <motion.div
+              key="profile"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+            >
+              <ProfileSettings onBack={() => setView('hub')} />
+            </motion.div>
+          )}
+
+          {view === 'preferences' && (
+            <motion.div
+              key="preferences"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+            >
+              <AppPreferences onBack={() => setView('hub')} />
             </motion.div>
           )}
         </AnimatePresence>
