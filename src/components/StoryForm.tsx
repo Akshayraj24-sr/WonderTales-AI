@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -16,7 +17,8 @@ import {
   Dices, 
   Lightbulb, 
   Users, 
-  BookType 
+  BookType,
+  Ghost
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,8 +36,8 @@ const schema = z.object({
   customSetting: z.string().optional(),
   magicalObject: z.string().min(1, "What magical item do they have?"),
   customMagicalObject: z.string().optional(),
-  numberOfCharacters: z.string().min(1, "How many friends are coming?"),
-  storyStyle: z.string().min(1, "What's the vibe of the story?"),
+  numberOfCharacters: z.string().min(1, "Who is joining?"),
+  storyStyle: z.string().min(1, "What's the vibe?"),
   customStoryStyle: z.string().optional(),
 });
 
@@ -66,12 +68,21 @@ const MAGICAL_OBJECTS = [
 ];
 
 const STORY_STYLES = [
-  'Modern Adventure', 'Classic Moral Story', 'Whimsical Fantasy', 
-  'Funny & Silly', 'Mystery & Clues', 'Educational Quest', 'Other...'
+  'Modern Adventure', 
+  'Old Moral Story', 
+  'Whimsical Fantasy', 
+  'Funny & Silly', 
+  'Mystery & Clues', 
+  'Educational Quest', 
+  'Other...'
 ];
 
 const CHARACTER_COUNTS = [
-  'Just one hero', 'The hero and a sidekick', 'A small group of friends', 'A whole village of people', 'A secret team'
+  'Just one brave hero', 
+  'A tiny sidekick companion', 
+  'A best friend for the journey', 
+  'A small band of explorers', 
+  'A whole village of curious folks'
 ];
 
 const RANDOM_NAMES = [
@@ -87,7 +98,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       characterType: 'Wizard',
       setting: 'Magical Forest',
       magicalObject: 'Magic Wand',
-      numberOfCharacters: 'Just one hero',
+      numberOfCharacters: 'Just one brave hero',
       storyStyle: 'Modern Adventure'
     }
   });
@@ -154,15 +165,15 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
               </div>
             </motion.div>
           </div>
-          <CardTitle className="text-5xl font-headline font-bold text-accent tracking-tight">Create Your Adventure!</CardTitle>
+          <CardTitle className="text-5xl font-headline font-bold text-accent tracking-tight">Craft Your Tale</CardTitle>
           <CardDescription className="text-xl text-muted-foreground font-medium mt-3 max-w-md mx-auto">
-            Tell us about your story and our AI will bring it to life with magic.
+            Answer these magical questions to begin your journey.
           </CardDescription>
         </CardHeader>
         
         <CardContent className="p-8 md:p-14 pt-4 space-y-8">
           <div className="flex justify-end items-center gap-3 mb-6">
-            <span className="text-sm font-bold text-muted-foreground italic">Stuck? Try AI magic!</span>
+            <span className="text-sm font-bold text-muted-foreground italic">Stuck? Spark an idea!</span>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -177,37 +188,49 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent className="rounded-xl font-bold bg-accent text-white border-none">
-                  <p>Spark a new idea!</p>
+                  <p>Surprise me!</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
           </div>
 
           <form onSubmit={handleSubmit(onFinalSubmit)} className="space-y-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
-              {/* Character Name */}
-              <div className="space-y-4 group">
-                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-primary">
-                  <div className="bg-primary/15 p-2 rounded-xl">
-                    <Edit3 className="h-5 w-5 text-primary" />
+            {/* Redesigned Character Name Section */}
+            <div className="relative p-8 md:p-10 rounded-[2.5rem] bg-gradient-to-br from-primary/5 via-white to-accent/5 border border-primary/10 shadow-sm overflow-hidden group">
+              <div className="absolute -top-12 -right-12 w-24 h-24 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-all" />
+              <div className="relative space-y-6">
+                <Label className="text-2xl font-headline font-bold flex items-center gap-4 text-accent">
+                  <div className="bg-white p-3 rounded-2xl shadow-md">
+                    <Edit3 className="h-6 w-6 text-primary" />
                   </div>
-                  Character Name
+                  What shall our brave hero be called?
                 </Label>
-                <Input 
-                  {...register('characterName')}
-                  placeholder="e.g. Barnaby the Brave" 
-                  className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 focus:border-primary focus:ring-primary transition-all px-7 shadow-sm hover:bg-white"
-                />
-                {errors.characterName && <p className="text-destructive text-sm font-bold ml-3">{errors.characterName.message}</p>}
+                <div className="relative">
+                  <Input 
+                    {...register('characterName')}
+                    placeholder="Enter a name like 'Barnaby the Brave'..." 
+                    className="text-2xl h-20 rounded-[2rem] bg-white/80 border-2 border-primary/20 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all px-10 shadow-lg placeholder:text-slate-300 font-medium"
+                  />
+                  <motion.div 
+                    className="absolute right-6 top-1/2 -translate-y-1/2"
+                    animate={{ scale: [1, 1.2, 1] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                  >
+                    <Ghost className="h-6 w-6 text-primary/30" />
+                  </motion.div>
+                </div>
+                {errors.characterName && <p className="text-destructive text-sm font-bold ml-4">{errors.characterName.message}</p>}
               </div>
+            </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
               {/* Character Type */}
               <div className="space-y-4 group">
                 <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-blue-500">
                   <div className="bg-blue-100 p-2 rounded-xl">
                     <Stars className="h-5 w-5 text-blue-500" />
                   </div>
-                  Hero Type
+                  What kind of hero are they?
                 </Label>
                 <div className="space-y-3">
                   <Select value={charType} onValueChange={(v) => setValue('characterType', v)}>
@@ -230,7 +253,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                       >
                         <Input 
                           {...register('customCharacterType')}
-                          placeholder="What kind of hero?"
+                          placeholder="What hero can you imagine?"
                           className="text-lg h-14 rounded-2xl bg-white border-primary/30 px-6 focus:ring-primary"
                         />
                       </motion.div>
@@ -245,7 +268,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="bg-green-100 p-2 rounded-xl">
                     <Map className="h-5 w-5 text-green-500" />
                   </div>
-                  Where to?
+                  Where will the magic happen?
                 </Label>
                 <div className="space-y-3">
                   <Select value={settingType} onValueChange={(v) => setValue('setting', v)}>
@@ -268,7 +291,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                       >
                         <Input 
                           {...register('customSetting')}
-                          placeholder="Where does it happen?"
+                          placeholder="Describe a new world..."
                           className="text-lg h-14 rounded-2xl bg-white border-primary/30 px-6 focus:ring-primary"
                         />
                       </motion.div>
@@ -283,7 +306,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="bg-orange-100 p-2 rounded-xl">
                     <Wand2 className="h-5 w-5 text-orange-500" />
                   </div>
-                  Magical Object
+                  A special object they carry?
                 </Label>
                 <div className="space-y-3">
                   <Select value={objectType} onValueChange={(v) => setValue('magicalObject', v)}>
@@ -306,7 +329,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                       >
                         <Input 
                           {...register('customMagicalObject')}
-                          placeholder="What magical item?"
+                          placeholder="What item has magic power?"
                           className="text-lg h-14 rounded-2xl bg-white border-primary/30 px-6 focus:ring-primary"
                         />
                       </motion.div>
@@ -321,11 +344,11 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="bg-pink-100 p-2 rounded-xl">
                     <Users className="h-5 w-5 text-pink-500" />
                   </div>
-                  How many characters?
+                  Who else is joining the quest?
                 </Label>
                 <Select value={watch('numberOfCharacters')} onValueChange={(v) => setValue('numberOfCharacters', v)}>
                   <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm hover:bg-white">
-                    <SelectValue placeholder="How many friends?" />
+                    <SelectValue placeholder="Choose companions" />
                   </SelectTrigger>
                   <SelectContent className="rounded-[2rem] p-2">
                     {CHARACTER_COUNTS.map(count => (
@@ -341,7 +364,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="bg-indigo-100 p-2 rounded-xl">
                     <BookType className="h-5 w-5 text-indigo-500" />
                   </div>
-                  Story Style
+                  What kind of tale is this?
                 </Label>
                 <div className="space-y-3">
                   <Select value={styleType} onValueChange={(v) => setValue('storyStyle', v)}>
@@ -364,7 +387,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                       >
                         <Input 
                           {...register('customStoryStyle')}
-                          placeholder="What kind of adventure?"
+                          placeholder="What's the vibe?"
                           className="text-lg h-14 rounded-2xl bg-white border-primary/30 px-6 focus:ring-primary"
                         />
                       </motion.div>
@@ -387,13 +410,13 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   </span>
                 ) : (
                   <span className="flex items-center gap-4">
-                    <Zap className="h-9 w-9" /> Create My Story! <ChevronRight className="h-8 w-8 group-hover:translate-x-2 transition-transform" />
+                    <Zap className="h-9 w-9" /> Create My Tale! <ChevronRight className="h-8 w-8 group-hover:translate-x-2 transition-transform" />
                   </span>
                 )}
               </Button>
               
               <p className="text-center text-muted-foreground font-semibold mt-8 flex items-center justify-center gap-2">
-                <Lightbulb className="h-4 w-4 text-primary animate-pulse" /> Each adventure is uniquely crafted just for you!
+                <Lightbulb className="h-4 w-4 text-primary animate-pulse" /> Each story is uniquely spun for your hero!
               </p>
             </div>
           </form>
@@ -402,3 +425,4 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
     </motion.div>
   );
 }
+
