@@ -6,12 +6,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Wand2, Map, Stars, Zap, Edit3, ChevronRight } from 'lucide-react';
+import { Sparkles, Wand2, Map, Stars, Zap, Edit3, ChevronRight, Dices, Lightbulb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { StoryInput } from '@/ai/flows/ai-story-generation-flow';
 
 const schema = z.object({
@@ -33,22 +34,31 @@ interface StoryFormProps {
 
 const CHARACTER_TYPES = [
   'Wizard', 'Dinosaur', 'Princess', 'Robot', 'Dragon', 'Explorer', 
-  'Space Pilot', 'Talking Cat', 'Pirate', 'Fairy', 'Other...'
+  'Space Pilot', 'Talking Cat', 'Pirate', 'Fairy', 'Panda Ninja', 
+  'Tiny Superhero', 'Galactic Knight', 'Polka-dot Elephant', 'Other...'
 ];
 
 const SETTINGS = [
   'Magical Forest', 'Outer Space', 'Deep Ocean', 'Candy Land', 
-  'Giant Garden', 'Cloud Kingdom', 'Ice Castle', 'Underwater City', 'Other...'
+  'Giant Garden', 'Cloud Kingdom', 'Ice Castle', 'Underwater City', 
+  'Chocolate Volcano', 'Floating Island', 'Library of Secrets', 'Neon City', 'Other...'
 ];
 
 const MAGICAL_OBJECTS = [
   'Magic Wand', 'Golden Map', 'Jetpack', 'Talking Mirror', 
   'Super Compass', 'Invisibility Cloak', 'Crystal Ball', 
-  'Flying Carpet', 'Other...'
+  'Flying Carpet', 'Moonlight Lantern', 'Infinite Pocket', 
+  'Singing Sword', 'Bubble Boots', 'Other...'
+];
+
+const RANDOM_NAMES = [
+  'Barnaby the Brave', 'Luna the Lightkeeper', 'Sparky McSnort', 
+  'Professor Paws', 'Commander Comet', 'Pip the Powerful', 
+  'Queen Quartz', 'Dino Dan', 'Zoe the Zoomer'
 ];
 
 export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps) {
-  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<FormValues>({
+  const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       characterType: 'Wizard',
@@ -71,13 +81,47 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
     propOnSubmit(finalData);
   };
 
+  const handleMagicSuggestion = () => {
+    const name = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+    const type = CHARACTER_TYPES.filter(t => t !== 'Other...')[Math.floor(Math.random() * (CHARACTER_TYPES.length - 1))];
+    const set = SETTINGS.filter(s => s !== 'Other...')[Math.floor(Math.random() * (SETTINGS.length - 1))];
+    const obj = MAGICAL_OBJECTS.filter(o => o !== 'Other...')[Math.floor(Math.random() * (MAGICAL_OBJECTS.length - 1))];
+
+    reset({
+      characterName: name,
+      characterType: type,
+      setting: set,
+      magicalObject: obj
+    });
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95, y: 20 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
     >
-      <Card className="w-full max-w-3xl mx-auto shadow-[0_32px_64px_-16px_rgba(0,0,0,0.15)] border-none bg-white/95 backdrop-blur-2xl overflow-hidden rounded-[3.5rem]">
+      <Card className="w-full max-w-3xl mx-auto shadow-[0_32px_64px_-16px_rgba(0,0,0,0.15)] border-none bg-white/95 backdrop-blur-2xl overflow-hidden rounded-[3.5rem] relative">
+        <div className="absolute top-6 right-8 z-10">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={handleMagicSuggestion}
+                  className="h-12 w-12 rounded-full bg-white shadow-md hover:bg-primary/10 hover:scale-110 transition-all text-primary"
+                >
+                  <Wand2 className="h-6 w-6" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="rounded-xl font-bold bg-accent text-white border-none">
+                <p>Magic Suggestion!</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+
         <CardHeader className="text-center bg-gradient-to-b from-primary/15 to-transparent pb-10 pt-12 relative">
           <div className="flex justify-center mb-6">
             <motion.div 
@@ -108,8 +152,8 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
           <form onSubmit={handleSubmit(onFinalSubmit)} className="space-y-12">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
               {/* Character Name */}
-              <div className="space-y-4">
-                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1">
+              <div className="space-y-4 group">
+                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-primary">
                   <div className="bg-primary/15 p-2 rounded-xl">
                     <Edit3 className="h-5 w-5 text-primary" />
                   </div>
@@ -118,22 +162,22 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                 <Input 
                   {...register('characterName')}
                   placeholder="e.g. Barnaby the Brave" 
-                  className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 focus:border-primary focus:ring-primary transition-all px-7 shadow-sm"
+                  className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 focus:border-primary focus:ring-primary transition-all px-7 shadow-sm hover:bg-white"
                 />
                 {errors.characterName && <p className="text-destructive text-sm font-bold ml-3">{errors.characterName.message}</p>}
               </div>
 
               {/* Character Type */}
-              <div className="space-y-4">
-                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1">
+              <div className="space-y-4 group">
+                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-blue-500">
                   <div className="bg-blue-100 p-2 rounded-xl">
                     <Stars className="h-5 w-5 text-blue-500" />
                   </div>
                   Hero Type
                 </Label>
                 <div className="space-y-3">
-                  <Select onValueChange={(v) => setValue('characterType', v)} defaultValue="Wizard">
-                    <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm">
+                  <Select value={charType} onValueChange={(v) => setValue('characterType', v)}>
+                    <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm hover:bg-white">
                       <SelectValue placeholder="Select type" />
                     </SelectTrigger>
                     <SelectContent className="rounded-[2rem] p-2">
@@ -162,16 +206,16 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
               </div>
 
               {/* Setting */}
-              <div className="space-y-4">
-                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1">
+              <div className="space-y-4 group">
+                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-green-500">
                   <div className="bg-green-100 p-2 rounded-xl">
                     <Map className="h-5 w-5 text-green-500" />
                   </div>
                   Where to?
                 </Label>
                 <div className="space-y-3">
-                  <Select onValueChange={(v) => setValue('setting', v)} defaultValue="Magical Forest">
-                    <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm">
+                  <Select value={settingType} onValueChange={(v) => setValue('setting', v)}>
+                    <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm hover:bg-white">
                       <SelectValue placeholder="Select setting" />
                     </SelectTrigger>
                     <SelectContent className="rounded-[2rem] p-2">
@@ -200,16 +244,16 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
               </div>
 
               {/* Magical Object */}
-              <div className="space-y-4">
-                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1">
+              <div className="space-y-4 group">
+                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-orange-500">
                   <div className="bg-orange-100 p-2 rounded-xl">
                     <Wand2 className="h-5 w-5 text-orange-500" />
                   </div>
                   Magical Object
                 </Label>
                 <div className="space-y-3">
-                  <Select onValueChange={(v) => setValue('magicalObject', v)} defaultValue="Magic Wand">
-                    <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm">
+                  <Select value={objectType} onValueChange={(v) => setValue('magicalObject', v)}>
+                    <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm hover:bg-white">
                       <SelectValue placeholder="Select object" />
                     </SelectTrigger>
                     <SelectContent className="rounded-[2rem] p-2">
@@ -238,7 +282,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
               </div>
             </div>
 
-            <div className="pt-8">
+            <div className="pt-8 space-y-4">
               <Button 
                 type="submit" 
                 disabled={isLoading}
@@ -255,8 +299,18 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   </span>
                 )}
               </Button>
+              
+              <Button 
+                type="button" 
+                variant="ghost" 
+                onClick={handleMagicSuggestion}
+                className="w-full text-lg font-bold text-muted-foreground hover:text-primary gap-2"
+              >
+                <Dices className="h-5 w-5" /> Stuck? Use Magic Suggestion
+              </Button>
+              
               <p className="text-center text-muted-foreground font-semibold mt-8 flex items-center justify-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary animate-pulse" /> Each adventure is uniquely crafted just for you!
+                <Lightbulb className="h-4 w-4 text-primary animate-pulse" /> Each adventure is uniquely crafted just for you!
               </p>
             </div>
           </form>
