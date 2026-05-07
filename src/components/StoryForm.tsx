@@ -203,12 +203,12 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="bg-white p-3 rounded-2xl shadow-md">
                     <Edit3 className="h-6 w-6 text-primary" />
                   </div>
-                  What shall our brave hero be called?
+                  What shall our brave hero or heroine be called?
                 </Label>
                 <div className="relative">
                   <Input 
                     {...register('characterName')}
-                    placeholder="Enter a name like 'Barnaby the Brave'..." 
+                    placeholder="Enter a name like 'Luna the Lightkeeper' or 'Barnaby'..." 
                     className="text-2xl h-20 rounded-[2rem] bg-white/80 border-2 border-primary/20 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all px-10 shadow-lg placeholder:text-slate-300 font-medium"
                   />
                   <motion.div 
@@ -425,4 +425,3 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
     </motion.div>
   );
 }
-
