@@ -13,7 +13,8 @@ import {
   PlusCircle,
   Sparkles,
   ChevronRight,
-  Heart
+  Heart,
+  UserCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -26,6 +27,14 @@ import { StoryForm } from '@/components/StoryForm';
 import { StoryBook } from '@/components/StoryBook';
 import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/ai-story-generation-flow';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -98,26 +107,48 @@ export default function DashboardPage() {
           <NavBtn icon={<Trophy className="h-5 w-5" />} label="Achievements" active={false} onClick={() => {}} />
           <NavBtn icon={<Settings className="h-5 w-5" />} label="Parent Settings" active={false} onClick={() => {}} />
         </nav>
-
-        <div className="pt-6 border-t border-slate-100">
-          <div className="flex items-center gap-3 mb-6">
-            <Avatar className="h-10 w-10 border-2 border-primary/20">
-              <AvatarImage src={`https://picsum.photos/seed/${user.uid}/100/100`} />
-              <AvatarFallback>{user.displayName?.[0]}</AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold truncate">{user.displayName}</p>
-              <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-            </div>
-          </div>
-          <Button variant="ghost" className="w-full justify-start gap-3 text-destructive hover:bg-destructive/10 rounded-xl" onClick={handleLogout}>
-            <LogOut className="h-5 w-5" /> Logout
-          </Button>
-        </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-4 md:p-10 overflow-auto">
+      <main className="flex-1 p-4 md:p-10 overflow-auto relative">
+        {/* Top Header with Profile */}
+        <div className="flex justify-end items-center mb-8 gap-4">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-14 gap-3 px-4 rounded-2xl hover:bg-white/50 border border-transparent hover:border-slate-200 transition-all">
+                <div className="text-right hidden sm:block">
+                  <p className="text-sm font-bold text-foreground">{user.displayName}</p>
+                  <p className="text-xs text-muted-foreground font-medium">{user.email}</p>
+                </div>
+                <Avatar className="h-10 w-10 ring-2 ring-primary/20">
+                  <AvatarImage src={`https://picsum.photos/seed/${user.uid}/100/100`} />
+                  <AvatarFallback>{user.displayName?.[0] || 'U'}</AvatarFallback>
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64 rounded-2xl p-2 shadow-2xl border-primary/10">
+              <DropdownMenuLabel className="font-headline font-bold text-lg px-3 pt-2">Account</DropdownMenuLabel>
+              <div className="px-3 pb-3">
+                <p className="text-sm text-muted-foreground">{user.email}</p>
+              </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="rounded-xl h-11 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3">
+                <UserCircle className="h-5 w-5" /> Profile Settings
+              </DropdownMenuItem>
+              <DropdownMenuItem className="rounded-xl h-11 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3">
+                <Settings className="h-5 w-5" /> App Preferences
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem 
+                onClick={handleLogout}
+                className="rounded-xl h-11 cursor-pointer focus:bg-destructive/10 text-destructive focus:text-destructive gap-3"
+              >
+                <LogOut className="h-5 w-5" /> Logout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
         <AnimatePresence mode="wait">
           {view === 'hub' && (
             <motion.div 
