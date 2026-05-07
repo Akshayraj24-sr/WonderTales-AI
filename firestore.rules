@@ -1,0 +1,174 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * WONDERTALES AI SECURITY RULES
+     *
+     * Core Philosophy:
+     * This ruleset enforces a strict hierarchical ownership model. All private user data, 
+     * including child profiles, generated stories, and activities, is nested under a 
+     * root /users/{userId} path. Access is strictly tied to the Firebase Authentication UID.
+     *
+     * Data Structure:
+     * - /users/{userId}: Primary user (parent/guardian) profile.
+     * - /users/{userId}/childProfiles/{childId}: Individual child settings.
+     * - /users/{userId}/childProfiles/{childId}/stories/{storyId}: AI-generated story content.
+     * - /users/{userId}/childProfiles/{childId}/activities/{activityId}: Reading progress and logs.
+     * - /achievements, /characterTypes, /themes: Global, read-only system definitions.
+     *
+     * Key Security Decisions:
+     * 1. Authorization Independence: Every document contains denormalized IDs (like userId and childId) 
+     *    that must match the URL path. This avoids costly get() calls and ensures data integrity.
+     * 2. Prototyping Flexibility: Schema validation is limited to relational integrity (IDs and ownership) 
+     *    to allow rapid UI/UX iteration without breaking rules.
+     * 3. Global Read-Only: System assets (Themes, Character Types) are readable by any authenticated user 
+     *    but strictly immutable via the client SDK.
+     * 4. State Verification: All update and delete operations require the document to exist (resource != null) 
+     *    to prevent logic errors or unauthorized metadata manipulation.
+     */
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    /** @description Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Combines ownership check with document existence for destructive/state-change operations. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for the UserProfile entity. Users can only manage their own profile.
+     * @path /users/{userId}
+     * @allow (create) if auth.uid == "user123" and data.id == "user123"
+     * @deny (get) if auth.uid != userId
+     * @principle Ownership and Path Consistency.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for child profiles managed by the parent.
+       * @path /users/{userId}/childProfiles/{childId}
+       * @allow (list) if auth.uid == userId
+       * @deny (create) if request.resource.data.userId != userId
+       * @principle Relational integrity and hierarchical ownership.
+       */
+      match /childProfiles/{childId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) 
+                      && request.resource.data.id == childId 
+                      && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) 
+                      && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Rules for stories associated with a specific child.
+         * @path /users/{userId}/childProfiles/{childId}/stories/{storyId}
+         * @allow (create) if data.childId == childId and data.generatedByUserId == userId
+         * @principle Multi-level ownership validation.
+         */
+        match /stories/{storyId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) 
+                        && request.resource.data.childId == childId 
+                        && request.resource.data.generatedByUserId == userId;
+          allow update: if isExistingOwner(userId) 
+                        && request.resource.data.childId == resource.data.childId;
+          allow delete: if isExistingOwner(userId);
+
+          /**
+           * @description Rules for chapters within a story.
+           * @path /users/{userId}/childProfiles/{childId}/stories/{storyId}/chapters/{chapterId}
+           * @principle Subcollection access via parent ownership.
+           */
+          match /chapters/{chapterId} {
+            allow get, list: if isOwner(userId);
+            allow create: if isOwner(userId) && request.resource.data.storyId == storyId;
+            allow update: if isExistingOwner(userId) && request.resource.data.storyId == resource.data.storyId;
+            allow delete: if isExistingOwner(userId);
+
+            /**
+             * @description Rules for choices presented at the end of a chapter.
+             * @path /users/{userId}/childProfiles/{childId}/stories/{storyId}/chapters/{chapterId}/choices/{choiceId}
+             */
+            match /choices/{choiceId} {
+              allow get, list: if isOwner(userId);
+              allow create: if isOwner(userId) && request.resource.data.chapterId == chapterId;
+              allow update: if isExistingOwner(userId) && request.resource.data.chapterId == resource.data.chapterId;
+              allow delete: if isExistingOwner(userId);
+            }
+          }
+        }
+
+        /**
+         * @description Tracks reading progress and child interactions.
+         * @path /users/{userId}/childProfiles/{childId}/activities/{activityId}
+         */
+        match /activities/{activityId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.childId == childId;
+          allow update: if isExistingOwner(userId) && request.resource.data.childId == resource.data.childId;
+          allow delete: if isExistingOwner(userId);
+        }
+
+        /**
+         * @description Records achievements specifically unlocked by the child.
+         * @path /users/{userId}/childProfiles/{childId}/unlockedAchievements/{childAchievementId}
+         */
+        match /unlockedAchievements/{childAchievementId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.childId == childId;
+          allow update: if isExistingOwner(userId) && request.resource.data.childId == resource.data.childId;
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+
+    // --- GLOBAL SYSTEM COLLECTIONS (READ-ONLY) ---
+
+    /**
+     * @description Definitions of system achievements.
+     * @path /achievements/{achievementId}
+     * @allow (get, list) if isSignedIn()
+     * @deny (write) always
+     */
+    match /achievements/{achievementId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Definitions of character types (Wizard, Dinosaur, etc).
+     * @path /characterTypes/{characterTypeId}
+     */
+    match /characterTypes/{characterTypeId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Definitions of story themes (Adventure, Bedtime, etc).
+     * @path /themes/{themeId}
+     */
+    match /themes/{themeId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
+    }
+
+  }
+}

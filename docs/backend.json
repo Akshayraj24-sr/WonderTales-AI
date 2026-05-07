@@ -1,0 +1,751 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user account in the WonderTales AI platform, typically a parent or guardian, managing one or more child profiles. This entity stores authentication-related metadata and general preferences.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity. (Primary Key)"
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for authentication and communication.",
+          "format": "email"
+        },
+        "username": {
+          "type": "string",
+          "description": "A display name or username for the user."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "URL to the user's avatar image.",
+          "format": "uri"
+        },
+        "lastLoginAt": {
+          "type": "string",
+          "description": "Timestamp of the user's last login.",
+          "format": "date-time"
+        },
+        "preferredNarrationVoice": {
+          "type": "string",
+          "description": "The user's preferred default narration voice for stories, e.g., 'standard-male', 'child-friendly-female'."
+        },
+        "preferredBackgroundMusicMood": {
+          "type": "string",
+          "description": "The user's preferred default background music mood for stories, e.g., 'calm', 'adventurous'."
+        },
+        "educationalModeEnabled": {
+          "type": "boolean",
+          "description": "A flag indicating if educational storytelling modes are enabled by default for this user."
+        },
+        "bedtimeModeEnabled": {
+          "type": "boolean",
+          "description": "A flag indicating if calming bedtime narration and UI are enabled by default for this user."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "username",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChildProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChildProfile",
+      "type": "object",
+      "description": "Represents an individual child's profile, managed by a UserProfile. Stores child-specific preferences, reading levels, and personalization data.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChildProfile entity. (Primary Key)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the UserProfile (parent/guardian) who manages this child profile. (Relationship: UserProfile 1:N ChildProfile)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The child's display name or nickname."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "URL to the child's avatar image.",
+          "format": "uri"
+        },
+        "readingLevel": {
+          "type": "string",
+          "description": "The estimated reading level of the child, used for story adaptation, e.g., 'preschool', 'early-reader', 'grade-3'."
+        },
+        "favoriteThemeIds": {
+          "type": "array",
+          "description": "References to Theme entities that the child prefers. (Relationship: ChildProfile N:N Theme)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "favoriteCharacterTypeIds": {
+          "type": "array",
+          "description": "References to CharacterType entities that the child prefers. (Relationship: ChildProfile N:N CharacterType)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preferredNarrationVoice": {
+          "type": "string",
+          "description": "The child's preferred narration voice, potentially overriding the parent's default."
+        },
+        "educationalModeEnabled": {
+          "type": "boolean",
+          "description": "A flag indicating if educational storytelling modes are enabled for this child, overriding parent settings if specified."
+        },
+        "bedtimeModeEnabled": {
+          "type": "boolean",
+          "description": "A flag indicating if calming bedtime narration and UI are enabled for this child, overriding parent settings if specified."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the child profile was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the child profile was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Story": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Story",
+      "type": "object",
+      "description": "Represents a complete AI-generated story, including its input parameters and general metadata.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Story entity. (Primary Key)"
+        },
+        "childId": {
+          "type": "string",
+          "description": "Reference to the ChildProfile for whom this story was generated or saved. (Relationship: ChildProfile 1:N Story)"
+        },
+        "generatedByUserId": {
+          "type": "string",
+          "description": "Reference to the UserProfile (parent/guardian) who initiated the story generation. (Relationship: UserProfile 1:N Story)"
+        },
+        "title": {
+          "type": "string",
+          "description": "The generated title of the story."
+        },
+        "summary": {
+          "type": "string",
+          "description": "A brief AI-generated summary of the story's plot or initial premise."
+        },
+        "coverImageUrl": {
+          "type": "string",
+          "description": "URL to the AI-generated cover illustration for the story.",
+          "format": "uri"
+        },
+        "mainCharacterName": {
+          "type": "string",
+          "description": "The main character's name as provided by the user."
+        },
+        "mainCharacterType": {
+          "type": "string",
+          "description": "The type of the main character (e.g., 'wizard', 'dinosaur') as provided by the user."
+        },
+        "setting": {
+          "type": "string",
+          "description": "The story's setting (e.g., 'forest', 'space') as provided by the user."
+        },
+        "magicalObject": {
+          "type": "string",
+          "description": "The magical object or power (e.g., 'wand', 'rocket') as provided by the user."
+        },
+        "initialPrompt": {
+          "type": "string",
+          "description": "The full initial text prompt sent to the AI for generating the story."
+        },
+        "totalChapters": {
+          "type": "number",
+          "description": "The total number of chapters in the story, including dynamically generated ones."
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "A flag indicating if the story is marked as a favorite by the child."
+        },
+        "isCompleted": {
+          "type": "boolean",
+          "description": "A flag indicating if the story's main narrative path has been completed."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the story was generated or saved.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the story's metadata was last updated (e.g., favorited, completion status changed).",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "childId",
+        "title",
+        "totalChapters",
+        "isFavorite",
+        "isCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Chapter": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Chapter",
+      "type": "object",
+      "description": "Represents an individual chapter within a Story, including its content, illustration, and potential narration audio.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Chapter entity. (Primary Key)"
+        },
+        "storyId": {
+          "type": "string",
+          "description": "Reference to the Story this chapter belongs to. (Relationship: Story 1:N Chapter)"
+        },
+        "chapterNumber": {
+          "type": "number",
+          "description": "The sequential number of the chapter within the story (e.g., 1, 2, 3)."
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the chapter."
+        },
+        "storyText": {
+          "type": "string",
+          "description": "The main narrative text content of the chapter."
+        },
+        "illustrationUrl": {
+          "type": "string",
+          "description": "URL to the emoji or AI-generated illustration for this chapter.",
+          "format": "uri"
+        },
+        "narrationAudioUrl": {
+          "type": "string",
+          "description": "URL to pre-generated audio narration for this chapter, if available.",
+          "format": "uri"
+        },
+        "sequenceNumber": {
+          "type": "number",
+          "description": "A sequential number for ordering chapters, especially useful for choice-based stories where chapterNumber might not be strictly linear."
+        },
+        "parentChapterId": {
+          "type": "string",
+          "description": "Reference to the Chapter that directly preceded this one in a choice-based story path. Null for the first chapter. (Relationship: Chapter 1:1 Chapter - self-referencing for branching)"
+        },
+        "chosenOptionText": {
+          "type": "string",
+          "description": "The text of the choice selected from the parent chapter that led to this chapter, if applicable."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the chapter was generated.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the chapter was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "storyId",
+        "chapterNumber",
+        "title",
+        "storyText",
+        "illustrationUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChapterChoice": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChapterChoice",
+      "type": "object",
+      "description": "Represents an interactive choice presented to the child after reading a specific chapter, influencing the subsequent story path.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChapterChoice entity. (Primary Key)"
+        },
+        "chapterId": {
+          "type": "string",
+          "description": "Reference to the Chapter after which this choice is presented. (Relationship: Chapter 1:N ChapterChoice)"
+        },
+        "choiceText": {
+          "type": "string",
+          "description": "The descriptive text of the choice presented to the child (e.g., 'Explore the hidden cave')."
+        },
+        "order": {
+          "type": "number",
+          "description": "The display order of this choice among other choices for the same chapter."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the choice was generated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "chapterId",
+        "choiceText",
+        "order",
+        "createdAt"
+      ]
+    },
+    "UserActivity": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserActivity",
+      "type": "object",
+      "description": "Tracks various activities performed by a child, such as reading progress, story generation, or favoriting, for dashboard display and personalized recommendations.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserActivity entity. (Primary Key)"
+        },
+        "childId": {
+          "type": "string",
+          "description": "Reference to the ChildProfile who performed the activity. (Relationship: ChildProfile 1:N UserActivity)"
+        },
+        "storyId": {
+          "type": "string",
+          "description": "Reference to the Story related to this activity. (Relationship: Story 1:N UserActivity)"
+        },
+        "lastReadChapterId": {
+          "type": "string",
+          "description": "Reference to the last Chapter the child was reading in a story, for 'continue reading' functionality. (Relationship: Chapter 1:1 UserActivity - direct reference)"
+        },
+        "lastReadProgressPercentage": {
+          "type": "number",
+          "description": "The approximate reading progress within the last read chapter (0-100%)."
+        },
+        "activityType": {
+          "type": "string",
+          "description": "The type of activity performed, e.g., 'read', 'generated', 'favorited'."
+        },
+        "activityDate": {
+          "type": "string",
+          "description": "Timestamp when the activity occurred.",
+          "format": "date-time"
+        },
+        "isFinishedStory": {
+          "type": "boolean",
+          "description": "A flag indicating if the child completed reading the associated story."
+        }
+      },
+      "required": [
+        "id",
+        "childId",
+        "storyId",
+        "activityType",
+        "activityDate"
+      ]
+    },
+    "Achievement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Achievement",
+      "type": "object",
+      "description": "Defines a gamified achievement that children can unlock within the platform.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Achievement entity. (Primary Key)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the achievement (e.g., 'First Storyteller', 'Master Reader')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of what the achievement entails."
+        },
+        "iconUrl": {
+          "type": "string",
+          "description": "URL to an icon or badge representing the achievement.",
+          "format": "uri"
+        },
+        "criteria": {
+          "type": "string",
+          "description": "Textual description of the criteria to unlock this achievement (e.g., 'Generate 1 story', 'Read 5 stories')."
+        },
+        "rewardDetails": {
+          "type": "string",
+          "description": "Details about any in-app rewards for unlocking this achievement (e.g., 'Unlocked a new character type')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the achievement definition was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "createdAt"
+      ]
+    },
+    "ChildAchievement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ChildAchievement",
+      "type": "object",
+      "description": "Records when a specific child has unlocked a particular achievement.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ChildAchievement entity. (Primary Key)"
+        },
+        "childId": {
+          "type": "string",
+          "description": "Reference to the ChildProfile who unlocked the achievement. (Relationship: ChildProfile N:N Achievement)"
+        },
+        "achievementId": {
+          "type": "string",
+          "description": "Reference to the Achievement that was unlocked. (Relationship: ChildProfile N:N Achievement)"
+        },
+        "unlockedAt": {
+          "type": "string",
+          "description": "Timestamp when the achievement was unlocked by the child.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "childId",
+        "achievementId",
+        "unlockedAt"
+      ]
+    },
+    "CharacterType": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CharacterType",
+      "type": "object",
+      "description": "Defines predefined types of characters (e.g., Wizard, Dinosaur) that children can choose from for their stories or mark as favorites.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the CharacterType entity. (Primary Key)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the character type (e.g., 'Wizard', 'Dinosaur')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the character type."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "URL to an illustrative image or icon for this character type.",
+          "format": "uri"
+        },
+        "voiceTag": {
+          "type": "string",
+          "description": "A tag or identifier used to suggest a specific narration voice style suitable for this character type (e.g., 'deep', 'playful')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the character type was defined.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "createdAt"
+      ]
+    },
+    "Theme": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Theme",
+      "type": "object",
+      "description": "Defines predefined story themes (e.g., Adventure, Fantasy) for categorization, personalization, and recommendations.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Theme entity. (Primary Key)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the theme (e.g., 'Adventure', 'Fantasy', 'Educational')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the theme."
+        },
+        "iconUrl": {
+          "type": "string",
+          "description": "URL to an icon or image representing the theme.",
+          "format": "uri"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the theme was defined.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores a parent/guardian's profile and authentication metadata. The `id` field within the document must match the `userId` path segment for direct authorization."
+        }
+      },
+      {
+        "path": "/users/{userId}/childProfiles/{childId}",
+        "definition": {
+          "entityName": "ChildProfile",
+          "schema": {
+            "$ref": "#/backend/entities/ChildProfile"
+          },
+          "description": "Stores an individual child's profile, managed by the parent (`userId`). The `userId` field within the document must match the `userId` path segment, and the `id` field must match the `childId` path segment for robust authorization and data integrity.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the parent/guardian who owns this child profile."
+            },
+            {
+              "name": "childId",
+              "description": "The unique identifier for the child's profile."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/childProfiles/{childId}/stories/{storyId}",
+        "definition": {
+          "entityName": "Story",
+          "schema": {
+            "$ref": "#/backend/entities/Story"
+          },
+          "description": "A complete AI-generated story for a specific child. The `childId` and `generatedByUserId` fields within the document must match the respective `childId` and `userId` path segments for authorization independence and simplified security rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the parent/guardian who owns this story."
+            },
+            {
+              "name": "childId",
+              "description": "The unique identifier of the child to whom this story belongs."
+            },
+            {
+              "name": "storyId",
+              "description": "The unique identifier for the story."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/childProfiles/{childId}/stories/{storyId}/chapters/{chapterId}",
+        "definition": {
+          "entityName": "Chapter",
+          "schema": {
+            "$ref": "#/backend/entities/Chapter"
+          },
+          "description": "An individual chapter within a story. The `storyId` field within the document must match the `storyId` path segment for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the parent/guardian who owns the story containing this chapter."
+            },
+            {
+              "name": "childId",
+              "description": "The unique identifier of the child to whom the story containing this chapter belongs."
+            },
+            {
+              "name": "storyId",
+              "description": "The unique identifier for the story this chapter is part of."
+            },
+            {
+              "name": "chapterId",
+              "description": "The unique identifier for the chapter."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/childProfiles/{childId}/stories/{storyId}/chapters/{chapterId}/choices/{choiceId}",
+        "definition": {
+          "entityName": "ChapterChoice",
+          "schema": {
+            "$ref": "#/backend/entities/ChapterChoice"
+          },
+          "description": "An interactive choice presented after a chapter. The `chapterId` field within the document must match the `chapterId` path segment for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the parent/guardian who owns the story containing this chapter."
+            },
+            {
+              "name": "childId",
+              "description": "The unique identifier of the child to whom the story containing this chapter belongs."
+            },
+            {
+              "name": "storyId",
+              "description": "The unique identifier for the story this choice is part of."
+            },
+            {
+              "name": "chapterId",
+              "description": "The unique identifier for the chapter this choice is associated with."
+            },
+            {
+              "name": "choiceId",
+              "description": "The unique identifier for the chapter choice."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/childProfiles/{childId}/activities/{activityId}",
+        "definition": {
+          "entityName": "UserActivity",
+          "schema": {
+            "$ref": "#/backend/entities/UserActivity"
+          },
+          "description": "Tracks activities for a specific child. The `childId` field within the document must match the `childId` path segment for authorization independence and simplified security rules.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the parent/guardian who owns this activity record."
+            },
+            {
+              "name": "childId",
+              "description": "The unique identifier of the child who performed the activity."
+            },
+            {
+              "name": "activityId",
+              "description": "The unique identifier for the user activity record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/achievements/{achievementId}",
+        "definition": {
+          "entityName": "Achievement",
+          "schema": {
+            "$ref": "#/backend/entities/Achievement"
+          },
+          "description": "Global definitions of achievements that can be unlocked by children. This collection is read-only for all authenticated users.",
+          "params": [
+            {
+              "name": "achievementId",
+              "description": "The unique identifier for the achievement definition."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/childProfiles/{childId}/unlockedAchievements/{childAchievementId}",
+        "definition": {
+          "entityName": "ChildAchievement",
+          "schema": {
+            "$ref": "#/backend/entities/ChildAchievement"
+          },
+          "description": "Records an achievement unlocked by a specific child. The `childId` field within the document must match the `childId` path segment for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the parent/guardian who owns this unlocked achievement record."
+            },
+            {
+              "name": "childId",
+              "description": "The unique identifier of the child who unlocked the achievement."
+            },
+            {
+              "name": "childAchievementId",
+              "description": "The unique identifier for the child's unlocked achievement record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/characterTypes/{characterTypeId}",
+        "definition": {
+          "entityName": "CharacterType",
+          "schema": {
+            "$ref": "#/backend/entities/CharacterType"
+          },
+          "description": "Global definitions of character types available for story creation. This collection is read-only for all authenticated users.",
+          "params": [
+            {
+              "name": "characterTypeId",
+              "description": "The unique identifier for the character type definition."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/themes/{themeId}",
+        "definition": {
+          "entityName": "Theme",
+          "schema": {
+            "$ref": "#/backend/entities/Theme"
+          },
+          "description": "Global definitions of story themes for categorization and personalization. This collection is read-only for all authenticated users.",
+          "params": [
+            {
+              "name": "themeId",
+              "description": "The unique identifier for the story theme definition."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure for WonderTales AI is designed around strict hierarchical ownership and explicit denormalization to ensure Authorization Independence and simplify security rules. The core principle is that all user-specific data branches off the `/users/{userId}` root, where `userId` is always `request.auth.uid`. This enforces private data ownership by path.\n\n**Authorization Independence:** Every document within a subcollection (e.g., `childProfiles`, `stories`, `chapters`, `userActivities`, `unlockedAchievements`) explicitly includes foreign keys that match its parent path segments. For example, a `Story` document located at `/users/{userId}/childProfiles/{childId}/stories/{storyId}` will contain a `childId` field matching the `{childId}` in the path and a `generatedByUserId` field matching the `{userId}`. This eliminates the need for expensive and complex `get()` calls in security rules to verify ownership or relationships, as all necessary authorization context is available directly within the document being accessed or its immediate path. This design allows for atomic writes/updates without breaking rule evaluation.\n\n**QAPs (Rules are not Filters):** The structural segregation into clearly defined hierarchies supports efficient and secure `list` operations. For instance, `childProfiles` are stored directly under `/users/{userId}/childProfiles`, allowing a user to query all their child profiles (and nothing else) with a simple rule `allow list: if request.auth.uid == userId;`. Similarly, stories, chapters, and activities are nested further, ensuring that a user can only list data relevant to their owned child profiles and stories. Global, read-only entities like `achievements`, `characterTypes`, and `themes` are placed in root-level collections, allowing all authenticated users to `list` them freely, as they don't contain sensitive user data. This adherence to QAPs means that queries are inherently secure and won't return unauthorized data, reducing application-level filtering complexity and potential security vulnerabilities."
+  }
+}
