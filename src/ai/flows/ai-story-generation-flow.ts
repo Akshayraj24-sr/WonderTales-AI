@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview A Genkit flow for generating whimsical, 5-chapter interactive children's stories.
@@ -10,13 +9,14 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
-import { googleAI } from '@genkit-ai/google-genai';
 
 const StoryInputSchema = z.object({
   characterName: z.string().describe('The name of the main character.'),
   characterType: z.string().describe('The type of character (e.g., wizard, dinosaur, princess, robot).'),
   setting: z.string().describe('The setting of the story (e.g., forest, space, ocean).'),
   magicalObject: z.string().describe('A magical object in the story (e.g., wand, rocket, map).'),
+  numberOfCharacters: z.string().optional().describe('How many people/characters are in the story (e.g., "Just one hero", "A small group", "A whole village").'),
+  storyStyle: z.string().optional().describe('The style of the story (e.g., "Classic Moral Story", "Modern Adventure", "Silly & Funny").'),
 });
 export type StoryInput = z.infer<typeof StoryInputSchema>;
 
@@ -54,6 +54,8 @@ Details:
 Character: {{{characterName}}} (a {{{characterType}}})
 Setting: {{{setting}}}
 Magical Object: {{{magicalObject}}}
+Number of Characters involved: {{{numberOfCharacters}}}
+Story Style: {{{storyStyle}}}
 
 Provide exactly 3 interactive choices for the child to decide what happens next. 
 Also provide a 'image_prompt' that describes the scene visually in high-quality 3D cartoon style.`,
@@ -89,6 +91,8 @@ export async function continueStory(input: z.infer<typeof ContinueStoryInputSche
     output: { schema: ChapterSchema },
     prompt: `Continue the story for {{{originalInput.characterName}}}. 
 The user chose: "{{{selectedChoice}}}". 
+Story Style Context: {{{originalInput.storyStyle}}}
+
 Previous Story context:
 {{#each previousChapters}}
 Chapter {{chapter_number}}: {{story_text}}
