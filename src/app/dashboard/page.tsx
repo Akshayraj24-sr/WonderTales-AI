@@ -14,7 +14,9 @@ import {
   Sparkles,
   ChevronRight,
   Heart,
-  UserCircle
+  UserCircle,
+  Menu,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -37,6 +39,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -48,8 +57,9 @@ export default function DashboardPage() {
   const [currentStory, setCurrentStory] = useState<StoryOutput | null>(null);
   const [currentInput, setCurrentInput] = useState<StoryInput | null>(null);
   const [isLoadingStory, setIsLoadingStory] = useState(false);
+  const [isNavOpen, setIsNavOpen] = useState(false);
 
-  // Get user profile data for the dropdown
+  // Get user profile data
   const userDocRef = useMemoFirebase(() => {
     if (!user || !db) return null;
     return doc(db, 'users', user.uid);
@@ -100,70 +110,116 @@ export default function DashboardPage() {
 
   if (isUserLoading || !user) return null;
 
+  const NavigationContent = () => (
+    <nav className="flex flex-col gap-2 mt-8">
+      <NavBtn 
+        icon={<Activity className="h-5 w-5" />} 
+        label="Dashboard" 
+        active={view === 'hub'} 
+        onClick={() => { setView('hub'); setIsNavOpen(false); }} 
+      />
+      <NavBtn 
+        icon={<PlusCircle className="h-5 w-5" />} 
+        label="Create Story" 
+        active={view === 'creator'} 
+        onClick={() => { setView('creator'); setIsNavOpen(false); }} 
+      />
+      <NavBtn 
+        icon={<BookOpen className="h-5 w-5" />} 
+        label="My Library" 
+        active={false} 
+        onClick={() => { setIsNavOpen(false); }} 
+      />
+      <NavBtn 
+        icon={<Trophy className="h-5 w-5" />} 
+        label="Achievements" 
+        active={false} 
+        onClick={() => { setIsNavOpen(false); }} 
+      />
+      <NavBtn 
+        icon={<Settings className="h-5 w-5" />} 
+        label="App Settings" 
+        active={view === 'preferences'} 
+        onClick={() => { setView('preferences'); setIsNavOpen(false); }} 
+      />
+    </nav>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-      {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 bg-white border-r border-slate-200 p-6 flex flex-col gap-8">
-        <div className="flex items-center gap-2 mb-4">
-          <Sparkles className="h-8 w-8 text-primary" />
-          <span className="text-2xl font-headline font-bold text-accent">WonderTales</span>
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      {/* Top Header Bar */}
+      <header className="h-16 md:h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 md:px-8 flex items-center justify-between sticky top-0 z-50">
+        <div className="flex items-center gap-4">
+          <Sheet open={isNavOpen} onOpenChange={setIsNavOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10">
+                <Menu className="h-6 w-6 text-accent" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-[300px] sm:w-[350px] rounded-r-[2rem] border-none glass p-6">
+              <SheetHeader className="text-left">
+                <SheetTitle className="flex items-center gap-2">
+                  <Sparkles className="h-8 w-8 text-primary" />
+                  <span className="text-2xl font-headline font-bold text-accent">WonderTales</span>
+                </SheetTitle>
+              </SheetHeader>
+              <NavigationContent />
+            </SheetContent>
+          </Sheet>
+          
+          <div className="hidden md:flex items-center gap-2">
+            <Sparkles className="h-6 w-6 text-primary" />
+            <span className="text-xl font-headline font-bold text-accent">WonderTales</span>
+          </div>
         </div>
 
-        <nav className="flex-1 space-y-2">
-          <NavBtn icon={<Activity className="h-5 w-5" />} label="Dashboard" active={view === 'hub'} onClick={() => setView('hub')} />
-          <NavBtn icon={<PlusCircle className="h-5 w-5" />} label="Create Story" active={view === 'creator'} onClick={() => setView('creator')} />
-          <NavBtn icon={<BookOpen className="h-5 w-5" />} label="My Library" active={false} onClick={() => {}} />
-          <NavBtn icon={<Trophy className="h-5 w-5" />} label="Achievements" active={false} onClick={() => {}} />
-          <NavBtn icon={<Settings className="h-5 w-5" />} label="App Settings" active={view === 'preferences'} onClick={() => setView('preferences')} />
-        </nav>
-      </aside>
-
-      {/* Main Content Area */}
-      <main className="flex-1 p-4 md:p-10 overflow-auto relative">
-        {/* Top Header with Profile */}
-        <div className="flex justify-end items-center mb-8 gap-4">
+        {/* Profile Dropdown */}
+        <div className="flex items-center gap-4">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-14 gap-3 px-4 rounded-2xl hover:bg-white/50 border border-transparent hover:border-slate-200 transition-all">
-                <div className="text-right hidden sm:block">
-                  <p className="text-sm font-bold text-foreground">{profileData?.username || user.displayName}</p>
-                  <p className="text-xs text-muted-foreground font-medium">{user.email}</p>
-                </div>
-                <Avatar className="h-10 w-10 ring-2 ring-primary/20">
+              <Button variant="ghost" className="h-10 w-10 p-0 rounded-full ring-2 ring-primary/20 hover:ring-primary/40 transition-all overflow-hidden">
+                <Avatar className="h-full w-full">
                   <AvatarImage src={profileData?.avatarUrl || `https://picsum.photos/seed/${user.uid}/100/100`} />
                   <AvatarFallback>{profileData?.username?.[0] || user.displayName?.[0] || 'U'}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64 rounded-2xl p-2 shadow-2xl border-primary/10">
-              <DropdownMenuLabel className="font-headline font-bold text-lg px-3 pt-2">Account</DropdownMenuLabel>
-              <div className="px-3 pb-3">
-                <p className="text-sm text-muted-foreground">{user.email}</p>
+            <DropdownMenuContent align="end" className="w-72 rounded-[2rem] p-4 shadow-2xl border-primary/10 glass">
+              <DropdownMenuLabel className="font-headline font-bold text-xl px-2 pt-2">
+                {profileData?.username || user.displayName || 'Guest Storyteller'}
+              </DropdownMenuLabel>
+              <div className="px-2 pb-4">
+                <p className="text-sm text-muted-foreground font-medium">{user.email}</p>
               </div>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem 
-                onClick={() => setView('profile')}
-                className="rounded-xl h-11 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3"
-              >
-                <UserCircle className="h-5 w-5" /> Profile Settings
-              </DropdownMenuItem>
-              <DropdownMenuItem 
-                onClick={() => setView('preferences')}
-                className="rounded-xl h-11 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3"
-              >
-                <Settings className="h-5 w-5" /> App Preferences
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
+              <DropdownMenuSeparator className="bg-primary/10" />
+              <div className="py-2 space-y-1">
+                <DropdownMenuItem 
+                  onClick={() => setView('profile')}
+                  className="rounded-xl h-12 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3 px-3 font-bold"
+                >
+                  <UserCircle className="h-5 w-5" /> Profile Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  onClick={() => setView('preferences')}
+                  className="rounded-xl h-12 cursor-pointer focus:bg-primary/10 focus:text-accent gap-3 px-3 font-bold"
+                >
+                  <Settings className="h-5 w-5" /> App Preferences
+                </DropdownMenuItem>
+              </div>
+              <DropdownMenuSeparator className="bg-primary/10" />
               <DropdownMenuItem 
                 onClick={handleLogout}
-                className="rounded-xl h-11 cursor-pointer focus:bg-destructive/10 text-destructive focus:text-destructive gap-3"
+                className="rounded-xl h-12 cursor-pointer focus:bg-destructive/10 text-destructive focus:text-destructive gap-3 px-3 mt-1 font-bold"
               >
                 <LogOut className="h-5 w-5" /> Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </header>
 
+      {/* Main Content Area */}
+      <main className="flex-1 p-4 md:p-10 overflow-auto relative bg-slate-50/50">
         <AnimatePresence mode="wait">
           {view === 'hub' && (
             <motion.div 
@@ -327,7 +383,7 @@ function NavBtn({ icon, label, active, onClick }: { icon: any, label: string, ac
   return (
     <Button 
       variant={active ? "secondary" : "ghost"} 
-      className={`w-full justify-start gap-4 h-12 rounded-xl text-lg font-bold transition-all ${active ? "bg-primary/20 text-accent shadow-sm" : "text-slate-500"}`}
+      className={`w-full justify-start gap-4 h-14 rounded-2xl text-lg font-bold transition-all ${active ? "bg-primary/20 text-accent shadow-sm" : "text-slate-500 hover:bg-slate-100"}`}
       onClick={onClick}
     >
       {icon} {label}
