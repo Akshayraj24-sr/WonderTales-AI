@@ -1,7 +1,6 @@
-
 "use client"
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,7 +14,8 @@ import {
   ChevronRight, 
   Lightbulb, 
   BookType,
-  Ghost
+  Ghost,
+  Languages
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +31,7 @@ const schema = z.object({
   customCharacterType: z.string().optional(),
   storyStyle: z.string().min(1, "What's the vibe?"),
   customStoryStyle: z.string().optional(),
+  language: z.string().min(1, "Select a language"),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -48,12 +49,16 @@ const CHARACTER_TYPES = [
 
 const STORY_STYLES = [
   'Modern Adventure', 
-  'Old Moral Story', 
+  'Old Moral Stories', 
   'Whimsical Fantasy', 
   'Funny & Silly', 
   'Mystery & Clues', 
   'Educational Quest', 
   'Other...'
+];
+
+const LANGUAGES = [
+  'English', 'Hindi', 'Kannada', 'Tamil', 'Telugu', 'Spanish', 'French'
 ];
 
 const RANDOM_NAMES = [
@@ -67,21 +72,21 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
     resolver: zodResolver(schema),
     defaultValues: {
       characterType: 'Wizard',
-      storyStyle: 'Modern Adventure'
+      storyStyle: 'Modern Adventure',
+      language: 'English'
     }
   });
 
   const charType = watch('characterType');
   const styleType = watch('storyStyle');
+  const selectedLanguage = watch('language');
 
   const onFinalSubmit = (data: FormValues) => {
     const finalData: StoryInput = {
       characterName: data.characterName,
       characterType: data.characterType === 'Other...' ? data.customCharacterType || 'Hero' : data.characterType,
-      setting: 'A magical realm', // AI will hallucinate better ones
-      magicalObject: 'A powerful artifact', // AI will hallucinate better ones
-      numberOfCharacters: 'A small group',
       storyStyle: data.storyStyle === 'Other...' ? data.customStoryStyle || 'A unique story' : data.storyStyle,
+      language: data.language,
     };
     propOnSubmit(finalData);
   };
@@ -94,7 +99,8 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
     reset({
       characterName: name,
       characterType: type,
-      storyStyle: style
+      storyStyle: style,
+      language: selectedLanguage
     });
   };
 
@@ -255,6 +261,25 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                     )}
                   </AnimatePresence>
                 </div>
+              </div>
+
+              <div className="space-y-4 group">
+                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-primary">
+                  <div className="bg-primary/10 p-2 rounded-xl">
+                    <Languages className="h-5 w-5 text-primary" />
+                  </div>
+                  Choose Language
+                </Label>
+                <Select value={selectedLanguage} onValueChange={(v) => setValue('language', v)}>
+                  <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm hover:bg-white">
+                    <SelectValue placeholder="Select language" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-[2rem] p-2">
+                    {LANGUAGES.map(lang => (
+                      <SelectItem key={lang} value={lang} className="text-lg py-3 rounded-xl">{lang}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
 

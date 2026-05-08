@@ -1,7 +1,6 @@
-
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronLeft, 
@@ -11,15 +10,14 @@ import {
   Save, 
   CheckCircle2, 
   Home,
-  Sparkles,
-  RefreshCw
+  Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useSpeech } from '@/hooks/use-speech';
 import { saveFavoriteStory } from '@/lib/storage';
 import { cn } from '@/lib/utils';
-import { continueStory, type StoryOutput, type StoryInput } from '@/ai/flows/ai-story-generation-flow';
+import { type StoryOutput, type StoryInput } from '@/ai/flows/ai-story-generation-flow';
 import { useToast } from '@/hooks/use-toast';
 
 interface StoryBookProps {
@@ -28,18 +26,15 @@ interface StoryBookProps {
   onReset: () => void;
 }
 
-export function StoryBook({ story: initialStory, input, onReset }: StoryBookProps) {
-  const [story, setStory] = useState<StoryOutput>(initialStory);
+export function StoryBook({ story, input, onReset }: StoryBookProps) {
   const [currentPage, setCurrentPage] = useState(0);
   const [isFlipping, setIsFlipping] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [isContinuing, setIsContinuing] = useState(false);
   const { speak, stop, speaking, supported } = useSpeech();
   const { toast } = useToast();
 
   const chapter = story[currentPage];
-  const isLastKnownPage = currentPage === story.length - 1;
-  const isFinalChapter = chapter.chapter_number === 5;
+  const isLastPage = currentPage === story.length - 1;
 
   const handleNext = () => {
     if (currentPage < story.length - 1) {
@@ -63,29 +58,7 @@ export function StoryBook({ story: initialStory, input, onReset }: StoryBookProp
     }
   };
 
-  const handleChoiceSelect = async (choiceText: string) => {
-    setIsContinuing(true);
-    try {
-      const updatedStory = await continueStory({
-        previousChapters: story,
-        selectedChoice: choiceText,
-        originalInput: input
-      });
-      setStory(updatedStory);
-      setCurrentPage(updatedStory.length - 1);
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Oh no! The magic flickered.",
-        description: "Could not continue the story. Let's try again!",
-      });
-    } finally {
-      setIsContinuing(false);
-    }
-  };
-
   const handleSave = () => {
-    // In a real app, we'd save to Firestore here.
     saveFavoriteStory(input, story as any);
     setSaved(true);
     toast({
@@ -139,7 +112,6 @@ export function StoryBook({ story: initialStory, input, onReset }: StoryBookProp
                 <div className="text-[10rem] mb-4 animate-float group-hover:scale-110 transition-transform">
                   {chapter.emoji_illustration}
                 </div>
-                {/* Visual placeholder for AI Image */}
                 <div className="absolute inset-0 bg-gradient-to-t from-primary/10 to-transparent pointer-events-none" />
                 <div className="mt-4 text-center">
                   <span className="text-xs font-bold text-primary uppercase tracking-widest">Chapter {chapter.chapter_number}</span>
@@ -154,29 +126,7 @@ export function StoryBook({ story: initialStory, input, onReset }: StoryBookProp
                     {chapter.story_text}
                   </p>
                   
-                  {/* Interactive Choices */}
-                  {isLastKnownPage && !isFinalChapter && (
-                    <div className="space-y-4 pt-8 border-t border-slate-100">
-                      <p className="text-lg font-bold text-primary flex items-center gap-2">
-                        <Sparkles className="h-5 w-5" /> What should {input.characterName} do next?
-                      </p>
-                      <div className="grid gap-3">
-                        {chapter.choices.map((choice) => (
-                          <Button 
-                            key={choice.id}
-                            variant="outline"
-                            disabled={isContinuing}
-                            onClick={() => handleChoiceSelect(choice.text)}
-                            className="h-auto py-4 px-6 rounded-2xl text-left justify-start text-lg font-bold border-2 hover:border-accent hover:bg-accent/5 transition-all"
-                          >
-                            {isContinuing ? <RefreshCw className="h-5 w-5 animate-spin mr-2" /> : "✨"} {choice.text}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {isFinalChapter && isLastKnownPage && (
+                  {isLastPage && (
                     <div className="p-8 bg-green-50 rounded-[2rem] text-center border-2 border-green-100">
                       <Sparkles className="h-8 w-8 text-green-500 mx-auto mb-4" />
                       <h3 className="text-2xl font-headline font-bold text-green-800 mb-2">The End</h3>
@@ -189,12 +139,12 @@ export function StoryBook({ story: initialStory, input, onReset }: StoryBookProp
                 <div className="mt-8 flex justify-between items-center text-muted-foreground font-bold italic">
                   <span>Progress</span>
                   <div className="flex gap-2">
-                    {[...Array(5)].map((_, i) => (
+                    {[...Array(story.length)].map((_, i) => (
                       <div 
                         key={i} 
                         className={cn(
                           "h-2 w-8 rounded-full transition-all duration-300",
-                          i < chapter.chapter_number ? "bg-accent" : "bg-slate-200"
+                          i <= currentPage ? "bg-accent" : "bg-slate-200"
                         )}
                       />
                     ))}
@@ -211,7 +161,7 @@ export function StoryBook({ story: initialStory, input, onReset }: StoryBookProp
             variant="secondary" 
             size="icon" 
             onClick={handlePrev} 
-            disabled={currentPage === 0 || isFlipping || isContinuing}
+            disabled={currentPage === 0 || isFlipping}
             className="h-16 w-16 rounded-full shadow-2xl bg-white hover:bg-primary/20 border-4 border-white"
           >
             <ChevronLeft className="h-8 w-8" />
@@ -222,7 +172,7 @@ export function StoryBook({ story: initialStory, input, onReset }: StoryBookProp
             variant="secondary" 
             size="icon" 
             onClick={handleNext} 
-            disabled={isLastKnownPage || isFlipping || isContinuing}
+            disabled={isLastPage || isFlipping}
             className="h-16 w-16 rounded-full shadow-2xl bg-white hover:bg-primary/20 border-4 border-white"
           >
             <ChevronRight className="h-8 w-8" />
