@@ -14,8 +14,8 @@ import { z } from 'genkit';
 const StoryInputSchema = z.object({
   characterName: z.string().describe('The name of the main character.'),
   characterType: z.string().describe('The type of character (e.g., wizard, dinosaur, princess, robot).'),
-  setting: z.string().describe('The setting of the story (e.g., forest, space, ocean).'),
-  magicalObject: z.string().describe('A magical object in the story (e.g., wand, rocket, map).'),
+  setting: z.string().optional().describe('The setting of the story (e.g., forest, space, ocean).'),
+  magicalObject: z.string().optional().describe('A magical object in the story (e.g., wand, rocket, map).'),
   numberOfCharacters: z.string().optional().describe('How many people/characters are in the story (e.g., "Just one hero", "A small group", "A whole village").'),
   storyStyle: z.string().optional().describe('The style of the story (e.g., "Classic Moral Story", "Modern Adventure", "Silly & Funny").'),
 });
@@ -49,7 +49,7 @@ const storyGeneratorPrompt = ai.definePrompt({
   prompt: `You are a world-class whimsical storyteller for children, similar to Disney or Pixar writers. 
 Generate a magical first chapter of a story based on the details below. 
 
-The story should be immersive, emotional, and age-appropriate. 
+If any details like setting or magical object are missing or generic, invent exciting and whimsical ones yourself that fit the character and style.
 
 Details:
 Character: {{{characterName}}} (a {{{characterType}}})
@@ -69,16 +69,11 @@ const aiStoryGenerationFlow = ai.defineFlow(
     outputSchema: StoryOutputSchema,
   },
   async (input) => {
-    // We generate the first chapter initially
     const { output: chapter1 } = await storyGeneratorPrompt(input);
-    
-    // In a production app, we would also trigger image generation here.
-    // For this MVP, we return the chapter as the start of a story list.
     return [chapter1!];
   },
 );
 
-// Flow to continue the story based on a choice
 const ContinueStoryInputSchema = z.object({
   previousChapters: z.array(ChapterSchema),
   selectedChoice: z.string(),

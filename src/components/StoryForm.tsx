@@ -9,14 +9,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Sparkles, 
   Wand2, 
-  Map, 
   Stars, 
   Zap, 
   Edit3, 
   ChevronRight, 
-  Dices, 
   Lightbulb, 
-  Users, 
   BookType,
   Ghost
 } from 'lucide-react';
@@ -32,11 +29,6 @@ const schema = z.object({
   characterName: z.string().min(1, "What's our hero called?"),
   characterType: z.string().min(1, "What kind of hero are they?"),
   customCharacterType: z.string().optional(),
-  setting: z.string().min(1, "Where does the adventure happen?"),
-  customSetting: z.string().optional(),
-  magicalObject: z.string().min(1, "What magical item do they have?"),
-  customMagicalObject: z.string().optional(),
-  numberOfCharacters: z.string().min(1, "Who is joining?"),
   storyStyle: z.string().min(1, "What's the vibe?"),
   customStoryStyle: z.string().optional(),
 });
@@ -54,19 +46,6 @@ const CHARACTER_TYPES = [
   'Tiny Superhero', 'Galactic Knight', 'Polka-dot Elephant', 'Other...'
 ];
 
-const SETTINGS = [
-  'Magical Forest', 'Outer Space', 'Deep Ocean', 'Candy Land', 
-  'Giant Garden', 'Cloud Kingdom', 'Ice Castle', 'Underwater City', 
-  'Chocolate Volcano', 'Floating Island', 'Library of Secrets', 'Neon City', 'Other...'
-];
-
-const MAGICAL_OBJECTS = [
-  'Magic Wand', 'Golden Map', 'Jetpack', 'Talking Mirror', 
-  'Super Compass', 'Invisibility Cloak', 'Crystal Ball', 
-  'Flying Carpet', 'Moonlight Lantern', 'Infinite Pocket', 
-  'Singing Sword', 'Bubble Boots', 'Other...'
-];
-
 const STORY_STYLES = [
   'Modern Adventure', 
   'Old Moral Story', 
@@ -75,14 +54,6 @@ const STORY_STYLES = [
   'Mystery & Clues', 
   'Educational Quest', 
   'Other...'
-];
-
-const CHARACTER_COUNTS = [
-  'Just one brave hero', 
-  'A tiny sidekick companion', 
-  'A best friend for the journey', 
-  'A small band of explorers', 
-  'A whole village of curious folks'
 ];
 
 const RANDOM_NAMES = [
@@ -96,25 +67,20 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
     resolver: zodResolver(schema),
     defaultValues: {
       characterType: 'Wizard',
-      setting: 'Magical Forest',
-      magicalObject: 'Magic Wand',
-      numberOfCharacters: 'Just one brave hero',
       storyStyle: 'Modern Adventure'
     }
   });
 
   const charType = watch('characterType');
-  const settingType = watch('setting');
-  const objectType = watch('magicalObject');
   const styleType = watch('storyStyle');
 
   const onFinalSubmit = (data: FormValues) => {
     const finalData: StoryInput = {
       characterName: data.characterName,
       characterType: data.characterType === 'Other...' ? data.customCharacterType || 'Hero' : data.characterType,
-      setting: data.setting === 'Other...' ? data.customSetting || 'A magical place' : data.setting,
-      magicalObject: data.magicalObject === 'Other...' ? data.customMagicalObject || 'A mysterious item' : data.magicalObject,
-      numberOfCharacters: data.numberOfCharacters,
+      setting: 'A magical realm', // AI will hallucinate better ones
+      magicalObject: 'A powerful artifact', // AI will hallucinate better ones
+      numberOfCharacters: 'A small group',
       storyStyle: data.storyStyle === 'Other...' ? data.customStoryStyle || 'A unique story' : data.storyStyle,
     };
     propOnSubmit(finalData);
@@ -123,17 +89,11 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
   const handleMagicSuggestion = () => {
     const name = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
     const type = CHARACTER_TYPES.filter(t => t !== 'Other...')[Math.floor(Math.random() * (CHARACTER_TYPES.length - 1))];
-    const set = SETTINGS.filter(s => s !== 'Other...')[Math.floor(Math.random() * (SETTINGS.length - 1))];
-    const obj = MAGICAL_OBJECTS.filter(o => o !== 'Other...')[Math.floor(Math.random() * (MAGICAL_OBJECTS.length - 1))];
-    const count = CHARACTER_COUNTS[Math.floor(Math.random() * CHARACTER_COUNTS.length)];
     const style = STORY_STYLES.filter(s => s !== 'Other...')[Math.floor(Math.random() * (STORY_STYLES.length - 1))];
 
     reset({
       characterName: name,
       characterType: type,
-      setting: set,
-      magicalObject: obj,
-      numberOfCharacters: count,
       storyStyle: style
     });
   };
@@ -167,13 +127,13 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
           </div>
           <CardTitle className="text-5xl font-headline font-bold text-accent tracking-tight">Craft Your Tale</CardTitle>
           <CardDescription className="text-xl text-muted-foreground font-medium mt-3 max-w-md mx-auto">
-            Answer these magical questions to begin your journey.
+            Just a few details to spark a magical adventure!
           </CardDescription>
         </CardHeader>
         
         <CardContent className="p-8 md:p-14 pt-4 space-y-8">
           <div className="flex justify-end items-center gap-3 mb-6">
-            <span className="text-sm font-bold text-muted-foreground italic">Stuck? Spark an idea!</span>
+            <span className="text-sm font-bold text-muted-foreground italic">Need an idea?</span>
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -184,18 +144,17 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                     className="h-14 px-6 rounded-2xl bg-primary/10 hover:bg-primary/20 hover:scale-105 transition-all text-primary font-bold gap-3 shadow-inner border border-primary/20"
                   >
                     <Wand2 className="h-6 w-6" />
-                    <span>Magic Suggestion</span>
+                    <span>Surprise Me!</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent className="rounded-xl font-bold bg-accent text-white border-none">
-                  <p>Surprise me!</p>
+                  <p>Let magic decide!</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
           </div>
 
           <form onSubmit={handleSubmit(onFinalSubmit)} className="space-y-12">
-            {/* Redesigned Character Name Section */}
             <div className="relative p-8 md:p-10 rounded-[2.5rem] bg-gradient-to-br from-primary/5 via-white to-accent/5 border border-primary/10 shadow-sm overflow-hidden group">
               <div className="absolute -top-12 -right-12 w-24 h-24 bg-primary/10 rounded-full blur-3xl group-hover:bg-primary/20 transition-all" />
               <div className="relative space-y-6">
@@ -208,7 +167,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                 <div className="relative">
                   <Input 
                     {...register('characterName')}
-                    placeholder="Enter a name like 'Luna the Lightkeeper' or 'Barnaby'..." 
+                    placeholder="Enter a name..." 
                     className="text-2xl h-20 rounded-[2rem] bg-white/80 border-2 border-primary/20 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all px-10 shadow-lg placeholder:text-slate-300 font-medium"
                   />
                   <motion.div 
@@ -224,7 +183,6 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
-              {/* Character Type */}
               <div className="space-y-4 group">
                 <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-blue-500">
                   <div className="bg-blue-100 p-2 rounded-xl">
@@ -262,103 +220,6 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                 </div>
               </div>
 
-              {/* Setting */}
-              <div className="space-y-4 group">
-                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-green-500">
-                  <div className="bg-green-100 p-2 rounded-xl">
-                    <Map className="h-5 w-5 text-green-500" />
-                  </div>
-                  Where will the magic happen?
-                </Label>
-                <div className="space-y-3">
-                  <Select value={settingType} onValueChange={(v) => setValue('setting', v)}>
-                    <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm hover:bg-white">
-                      <SelectValue placeholder="Select setting" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-[2rem] p-2">
-                      {SETTINGS.map(s => (
-                        <SelectItem key={s} value={s} className="text-lg py-3 rounded-xl">{s}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <AnimatePresence>
-                    {settingType === 'Other...' && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0, y: -10 }}
-                        animate={{ opacity: 1, height: 'auto', y: 0 }}
-                        exit={{ opacity: 0, height: 0, y: -10 }}
-                        className="overflow-hidden"
-                      >
-                        <Input 
-                          {...register('customSetting')}
-                          placeholder="Describe a new world..."
-                          className="text-lg h-14 rounded-2xl bg-white border-primary/30 px-6 focus:ring-primary"
-                        />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
-
-              {/* Magical Object */}
-              <div className="space-y-4 group">
-                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-orange-500">
-                  <div className="bg-orange-100 p-2 rounded-xl">
-                    <Wand2 className="h-5 w-5 text-orange-500" />
-                  </div>
-                  A special object they carry?
-                </Label>
-                <div className="space-y-3">
-                  <Select value={objectType} onValueChange={(v) => setValue('magicalObject', v)}>
-                    <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm hover:bg-white">
-                      <SelectValue placeholder="Select object" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-[2rem] p-2">
-                      {MAGICAL_OBJECTS.map(o => (
-                        <SelectItem key={o} value={o} className="text-lg py-3 rounded-xl">{o}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <AnimatePresence>
-                    {objectType === 'Other...' && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0, y: -10 }}
-                        animate={{ opacity: 1, height: 'auto', y: 0 }}
-                        exit={{ opacity: 0, height: 0, y: -10 }}
-                        className="overflow-hidden"
-                      >
-                        <Input 
-                          {...register('customMagicalObject')}
-                          placeholder="What item has magic power?"
-                          className="text-lg h-14 rounded-2xl bg-white border-primary/30 px-6 focus:ring-primary"
-                        />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </div>
-
-              {/* Number of Characters */}
-              <div className="space-y-4 group">
-                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-pink-500">
-                  <div className="bg-pink-100 p-2 rounded-xl">
-                    <Users className="h-5 w-5 text-pink-500" />
-                  </div>
-                  Who else is joining the quest?
-                </Label>
-                <Select value={watch('numberOfCharacters')} onValueChange={(v) => setValue('numberOfCharacters', v)}>
-                  <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm hover:bg-white">
-                    <SelectValue placeholder="Choose companions" />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-[2rem] p-2">
-                    {CHARACTER_COUNTS.map(count => (
-                      <SelectItem key={count} value={count} className="text-lg py-3 rounded-xl">{count}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {/* Story Style */}
               <div className="space-y-4 group">
                 <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-indigo-500">
                   <div className="bg-indigo-100 p-2 rounded-xl">

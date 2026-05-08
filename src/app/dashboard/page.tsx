@@ -16,7 +16,10 @@ import {
   Heart,
   UserCircle,
   Menu,
-  X
+  Ghost,
+  Star,
+  Cat,
+  Zap
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -146,7 +149,39 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-screen bg-slate-50 flex flex-col relative overflow-hidden">
+      {/* Magical Background Decorations */}
+      <div className="absolute inset-0 pointer-events-none opacity-20">
+        <motion.div 
+          animate={{ y: [0, -20, 0], x: [0, 10, 0], rotate: [0, 5, 0] }}
+          transition={{ duration: 5, repeat: Infinity }}
+          className="absolute top-[15%] left-[5%] text-primary"
+        >
+          <Ghost className="h-16 w-16" />
+        </motion.div>
+        <motion.div 
+          animate={{ scale: [1, 1.2, 1], rotate: [0, -10, 0] }}
+          transition={{ duration: 7, repeat: Infinity }}
+          className="absolute bottom-[20%] right-[10%] text-accent"
+        >
+          <Star className="h-12 w-12" />
+        </motion.div>
+        <motion.div 
+          animate={{ y: [0, 15, 0], x: [0, -15, 0] }}
+          transition={{ duration: 6, repeat: Infinity }}
+          className="absolute top-[40%] right-[5%] text-pink-400"
+        >
+          <Cat className="h-14 w-14" />
+        </motion.div>
+        <motion.div 
+          animate={{ scale: [0.8, 1, 0.8], opacity: [0.3, 0.6, 0.3] }}
+          transition={{ duration: 4, repeat: Infinity }}
+          className="absolute bottom-[10%] left-[15%] text-yellow-400"
+        >
+          <Zap className="h-10 w-10" />
+        </motion.div>
+      </div>
+
       {/* Top Header Bar */}
       <header className="h-16 md:h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 md:px-8 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-4">
@@ -219,7 +254,7 @@ export default function DashboardPage() {
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-4 md:p-10 overflow-auto relative bg-slate-50/50">
+      <main className="flex-1 p-4 md:p-10 overflow-auto relative bg-slate-50/50 z-10">
         <AnimatePresence mode="wait">
           {view === 'hub' && (
             <motion.div 
