@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A Genkit flow for generating whimsical, 5-chapter interactive children's stories.
@@ -82,6 +83,7 @@ const ContinueStoryInputSchema = z.object({
   previousChapters: z.array(ChapterSchema),
   selectedChoice: z.string(),
   originalInput: StoryInputSchema,
+  nextChapterNumber: z.number().optional(),
 });
 
 export async function continueStory(input: z.infer<typeof ContinueStoryInputSchema>): Promise<StoryOutput> {
@@ -98,11 +100,14 @@ Previous Story context:
 Chapter {{chapter_number}}: {{story_text}}
 {{/each}}
 
-Write the next chapter (Chapter {{add previousChapters.length 1}}). 
+Write the next chapter (Chapter {{{nextChapterNumber}}}). 
 Keep it whimsical and exciting. 
 Provide 3 new choices for the next step, UNLESS it's Chapter 5, then provide no choices and end the story happily.`,
   });
 
-  const { output: nextChapter } = await continuePrompt(input);
+  const { output: nextChapter } = await continuePrompt({
+    ...input,
+    nextChapterNumber: input.previousChapters.length + 1
+  });
   return [...input.previousChapters, nextChapter!];
 }

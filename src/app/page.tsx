@@ -1,7 +1,7 @@
 
 "use client"
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Sparkles, Stars, BookOpen, Wand2, ShieldCheck, Heart } from 'lucide-react';
@@ -12,12 +12,27 @@ import { useRouter } from 'next/navigation';
 export default function LandingPage() {
   const { user, isUserLoading } = useUser();
   const router = useRouter();
+  const [particles, setParticles] = useState<any[]>([]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isUserLoading && user) {
       router.push('/dashboard');
     }
   }, [user, isUserLoading, router]);
+
+  useEffect(() => {
+    // Generate particles only on the client to avoid hydration mismatch
+    const newParticles = [...Array(20)].map((_, i) => ({
+      id: i,
+      width: Math.random() * 100 + 50,
+      height: Math.random() * 100 + 50,
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      duration: Math.random() * 5 + 5,
+      yRange: Math.random() * 100 - 50,
+    }));
+    setParticles(newParticles);
+  }, []);
 
   if (isUserLoading) return null;
 
@@ -25,22 +40,22 @@ export default function LandingPage() {
     <div className="min-h-screen relative overflow-hidden bg-gradient-to-b from-indigo-50 to-white">
       {/* Animated Background Elements */}
       <div className="absolute inset-0 pointer-events-none">
-        {[...Array(20)].map((_, i) => (
+        {particles.map((p) => (
           <motion.div
-            key={i}
+            key={p.id}
             className="absolute rounded-full bg-primary/20"
             style={{
-              width: Math.random() * 100 + 50,
-              height: Math.random() * 100 + 50,
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
+              width: p.width,
+              height: p.height,
+              left: p.left,
+              top: p.top,
             }}
             animate={{
-              y: [0, Math.random() * 100 - 50],
+              y: [0, p.yRange],
               opacity: [0.1, 0.3, 0.1],
             }}
             transition={{
-              duration: Math.random() * 5 + 5,
+              duration: p.duration,
               repeat: Infinity,
               ease: "easeInOut",
             }}
