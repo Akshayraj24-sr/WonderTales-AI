@@ -1,8 +1,9 @@
 'use server';
 /**
- * @fileOverview A Genkit flow for generating whimsical children's stories.
+ * @fileOverview A Genkit flow for generating whimsical children's stories or accurate ancient epics.
  * 
  * - Handles 4-chapter installments for Ancient Epics (Ramayana, etc.) to support daily reading.
+ * - For Ancient Epics, it ensures accuracy to the source material and starts from the beginning.
  * - Handles 5-chapter arcs for standard whimsical stories.
  * - Supports multiple languages.
  */
@@ -50,7 +51,7 @@ const aiStoryGenerationFlow = ai.defineFlow(
     const chapterCount = isAncient ? 4 : 5;
 
     const { output } = await ai.generate({
-      prompt: `You are a world-class whimsical storyteller for children. 
+      prompt: `You are a world-class whimsical storyteller for children and an expert in traditional legends. 
       Generate a magical story installment in ${input.language}.
       
       Details:
@@ -59,12 +60,20 @@ const aiStoryGenerationFlow = ai.defineFlow(
       Style: ${input.storyStyle || 'Whimsical Adventure'}
       Theme: ${isAncient ? `Ancient Epic: ${input.traditionalTheme}` : 'Original Tale'}
       
-      Requirements:
+      Requirements for Ancient Epics (${input.traditionalTheme}):
+      - This must be an ACCURATE retelling of the real story of ${input.traditionalTheme}.
+      - Start from the VERY BEGINNING of the epic (e.g., for Ramayana, start with King Dasharatha and the birth of Rama).
+      - Do NOT invent new fantasy plots; stay true to the authentic events while keeping it child-friendly.
+      - Generate EXACTLY 4 chapters for this first part of the epic.
+      
+      Requirements for Original Tales:
+      - Create a brand new whimsical adventure based on the character and style.
+      - Generate EXACTLY 5 chapters.
+      
+      General Requirements:
       - Written entirely in ${input.language}.
-      - IMPORTANT: Generate EXACTLY ${chapterCount} chapters.
-      ${isAncient ? '- This is a "Part 1" or daily installment of the epic. Focus on an early episode.' : ''}
       - Each chapter: title, 4-5 sentences, one emoji, and an English image prompt.
-      - Make it child-friendly, safe, and engaging.`,
+      - Make it engaging, safe, and beautiful for kids.`,
       output: { schema: StoryOutputSchema },
     });
 
