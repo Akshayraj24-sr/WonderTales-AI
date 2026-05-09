@@ -1,6 +1,7 @@
+
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -17,7 +18,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const profileSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters"),
-  avatarUrl: z.string().url("Please enter a valid image URL").optional().or(z.literal('')),
+  avatarUrl: z.string().optional().or(z.literal('')),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -31,6 +32,7 @@ export function ProfileSettings({ onBack }: ProfileSettingsProps) {
   const db = useFirestore();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || !db) return null;
@@ -39,9 +41,11 @@ export function ProfileSettings({ onBack }: ProfileSettingsProps) {
 
   const { data: profileData, isLoading: isProfileLoading } = useDoc(userDocRef);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<ProfileFormValues>({
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
   });
+
+  const currentAvatarUrl = watch('avatarUrl');
 
   useEffect(() => {
     if (profileData) {
@@ -51,6 +55,31 @@ export function ProfileSettings({ onBack }: ProfileSettingsProps) {
       });
     }
   }, [profileData, reset]);
+
+  const handleCameraClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      if (file.size > 1024 * 1024) { // 1MB limit for Firestore document size safety
+        toast({
+          variant: "destructive",
+          title: "Image too large",
+          description: "Please choose an image smaller than 1MB.",
+        });
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result as string;
+        setValue('avatarUrl', base64String);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const onSubmit = (data: ProfileFormValues) => {
     if (!userDocRef) return;
@@ -78,6 +107,8 @@ export function ProfileSettings({ onBack }: ProfileSettingsProps) {
     );
   }
 
+  const userInitial = profileData?.username?.[0] || user?.displayName?.[0] || user?.email?.[0] || '?';
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <Button variant="ghost" onClick={onBack} className="font-bold gap-2 mb-4">
@@ -87,13 +118,29 @@ export function ProfileSettings({ onBack }: ProfileSettingsProps) {
       <Card className="glass rounded-[2.5rem] overflow-hidden border-none shadow-xl">
         <CardHeader className="bg-primary/10 pb-8 pt-10 text-center">
           <div className="relative inline-block mx-auto mb-4">
-            <Avatar className="h-32 w-32 ring-4 ring-white shadow-lg">
-              <AvatarImage src={profileData?.avatarUrl || `https://picsum.photos/seed/${user?.uid}/200/200`} />
-              <AvatarFallback>{profileData?.username?.[0] || user?.displayName?.[0]}</AvatarFallback>
+            <Avatar className="h-32 w-32 ring-4 ring-white shadow-lg overflow-hidden bg-white">
+              <AvatarImage 
+                src={currentAvatarUrl} 
+                className="object-cover"
+              />
+              <AvatarFallback className="text-4xl font-bold bg-primary/20 text-primary">
+                {userInitial.toUpperCase()}
+              </AvatarFallback>
             </Avatar>
-            <div className="absolute bottom-0 right-0 bg-accent p-2 rounded-full text-white shadow-md">
-              <Camera className="h-5 w-5" />
-            </div>
+            <button 
+              type="button"
+              onClick={handleCameraClick}
+              className="absolute bottom-0 right-0 bg-accent p-3 rounded-full text-white shadow-lg hover:scale-110 transition-transform active:scale-95"
+            >
+              <Camera className="h-6 w-6" />
+            </button>
+            <input 
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              accept="image/*"
+              className="hidden"
+            />
           </div>
           <CardTitle className="text-3xl font-headline font-bold text-accent">Profile Settings</CardTitle>
           <CardDescription className="text-lg font-medium">Manage your parent account details</CardDescription>
@@ -121,18 +168,6 @@ export function ProfileSettings({ onBack }: ProfileSettingsProps) {
                 className="h-14 rounded-2xl bg-white/50 border-primary/20 text-lg px-6"
               />
               {errors.username && <p className="text-destructive text-sm font-bold ml-2">{errors.username.message}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2 font-bold text-muted-foreground ml-2">
-                <Camera className="h-4 w-4" /> Avatar Image URL
-              </Label>
-              <Input 
-                {...register('avatarUrl')}
-                placeholder="https://..."
-                className="h-14 rounded-2xl bg-white/50 border-primary/20 text-lg px-6"
-              />
-              {errors.avatarUrl && <p className="text-destructive text-sm font-bold ml-2">{errors.avatarUrl.message}</p>}
             </div>
 
             <Button 
