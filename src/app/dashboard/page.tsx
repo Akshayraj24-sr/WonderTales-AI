@@ -22,7 +22,10 @@ import {
   Zap,
   History,
   Medal,
-  Library
+  Library,
+  Flame,
+  Search,
+  BookMarked
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -60,7 +63,7 @@ export default function DashboardPage() {
   const db = useFirestore();
   const router = useRouter();
   
-  const [view, setView] = useState<'hub' | 'creator' | 'reader' | 'profile' | 'preferences' | 'history' | 'achievements'>('hub');
+  const [view, setView] = useState<'hub' | 'creator' | 'reader' | 'profile' | 'preferences' | 'history' | 'achievements' | 'library'>('hub');
   const [currentStory, setCurrentStory] = useState<StoryOutput | null>(null);
   const [currentInput, setCurrentInput] = useState<StoryInput | null>(null);
   const [currentStoryId, setCurrentStoryId] = useState<string | undefined>(undefined);
@@ -96,6 +99,16 @@ export default function DashboardPage() {
     );
   }, [user, db]);
   const { data: historyStories } = useCollection(historyStoriesQuery);
+
+  // Full Library query (All saved stories)
+  const allStoriesQuery = useMemoFirebase(() => {
+    if (!user || !db) return null;
+    return query(
+      collection(db, 'users', user.uid, 'childProfiles', 'default', 'stories'),
+      orderBy('createdAt', 'desc')
+    );
+  }, [user, db]);
+  const { data: allStories } = useCollection(allStoriesQuery);
 
   useEffect(() => {
     if (!isUserLoading && !user) {
@@ -139,9 +152,9 @@ export default function DashboardPage() {
     <>
       <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('hub'); setIsNavOpen(false); }}><Activity className="h-5 w-5" /> Dashboard</Button>
       <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('creator'); setIsNavOpen(false); }}><PlusCircle className="h-5 w-5" /> Create Story</Button>
+      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('library'); setIsNavOpen(false); }}><Library className="h-5 w-5" /> The Great Library</Button>
       <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('history'); setIsNavOpen(false); }}><History className="h-5 w-5" /> History (7d)</Button>
       <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('achievements'); setIsNavOpen(false); }}><Medal className="h-5 w-5" /> Achievements</Button>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl"><Library className="h-5 w-5" /> Library</Button>
     </>
   );
 
@@ -160,7 +173,7 @@ export default function DashboardPage() {
               <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10">
                 <Menu className="h-6 w-6" />
               </Button>
-            </SheetTrigger>
+            </Trigger>
             <SheetContent side="left" className="rounded-r-[2.5rem] border-none shadow-2xl">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2 text-2xl font-headline font-bold text-accent">
@@ -189,8 +202,8 @@ export default function DashboardPage() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="my-2" />
-            <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('profile')}>Profile</DropdownMenuItem>
-            <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('preferences')}>Preferences</DropdownMenuItem>
+            <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('profile')}>Profile Settings</DropdownMenuItem>
+            <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('preferences')}>App Preferences</DropdownMenuItem>
             <DropdownMenuSeparator className="my-2" />
             <DropdownMenuItem onClick={handleLogout} className="text-destructive rounded-xl h-10 px-4 focus:bg-destructive/10">
               <LogOut className="h-4 w-4 mr-2" /> Logout
@@ -206,17 +219,46 @@ export default function DashboardPage() {
               <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
                   <h1 className="text-4xl font-headline font-bold">Welcome Back, {user.displayName?.split(' ')[0]}!</h1>
-                  <p className="text-muted-foreground font-medium">Ready for another chapter?</p>
+                  <p className="text-muted-foreground font-medium">Which world will you explore today?</p>
                 </div>
                 <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 transition-transform hover:scale-105" onClick={() => setView('creator')}>
                   <Plus className="h-6 w-6" /> Create New Tale
                 </Button>
               </header>
 
+              {/* Magical Suggestion "Ad" Banner */}
+              <section className="relative overflow-hidden rounded-[3rem] bg-gradient-to-r from-primary to-accent p-10 text-white shadow-2xl">
+                <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
+                  <div className="bg-white/20 p-6 rounded-3xl backdrop-blur-sm">
+                    <Flame className="h-16 w-16 text-yellow-400 animate-pulse" />
+                  </div>
+                  <div className="text-center md:text-left space-y-2">
+                    <h3 className="text-3xl font-headline font-bold">Recommended for You!</h3>
+                    <p className="text-xl font-medium opacity-90">Discover the epic story of the Ramayana in 4 magical parts.</p>
+                    <div className="pt-4 flex flex-wrap gap-4 justify-center md:justify-start">
+                      <Button variant="secondary" className="rounded-full font-bold px-8 h-12" onClick={() => setView('creator')}>
+                        Read Now
+                      </Button>
+                      <Button variant="ghost" className="rounded-full font-bold text-white hover:bg-white/10" onClick={() => setView('library')}>
+                        See More Like This
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+                {/* Decorative blobs */}
+                <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
+                <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-accent/20 rounded-full blur-3xl" />
+              </section>
+
               <section className="space-y-6">
-                <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-                  <Activity className="h-6 w-6 text-primary" /> Latest Adventures
-                </h2>
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+                    <Activity className="h-6 w-6 text-primary" /> Your Recent Adventures
+                  </h2>
+                  <Button variant="link" className="font-bold text-primary" onClick={() => setView('library')}>
+                    View Library <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {recentStories?.length ? recentStories.map((story: any) => (
                     <Card key={story.id} className="glass rounded-[2rem] overflow-hidden hover:shadow-xl transition-all border-none group">
@@ -247,11 +289,59 @@ export default function DashboardPage() {
             </motion.div>
           )}
 
+          {view === 'library' && (
+            <motion.div key="library" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="max-w-6xl mx-auto space-y-10">
+              <header className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
+                    <Library className="h-8 w-8 text-primary" /> The Great Library
+                  </h1>
+                  <p className="text-muted-foreground font-medium">All your magical memories, saved forever.</p>
+                </div>
+                <div className="relative hidden md:block w-72">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <input placeholder="Search your library..." className="w-full h-10 pl-10 pr-4 rounded-full border border-slate-200 bg-white/50 focus:outline-none focus:ring-2 focus:ring-primary/20" />
+                </div>
+              </header>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {allStories?.length ? allStories.map((story: any) => (
+                  <Card key={story.id} className="glass rounded-[2rem] overflow-hidden border-none hover:shadow-2xl transition-all cursor-pointer group" onClick={() => handleContinueStory(story)}>
+                    <div className="h-40 bg-slate-50 flex items-center justify-center text-6xl group-hover:scale-105 transition-transform">
+                      {story.chapters?.[0]?.emoji_illustration || '📜'}
+                    </div>
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-2 mb-2">
+                        <BookMarked className="h-3 w-3 text-primary" />
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{story.isAncient ? 'Legend' : 'Adventure'}</span>
+                      </div>
+                      <h3 className="font-bold text-lg mb-1 truncate group-hover:text-primary transition-colors">{story.title}</h3>
+                      <p className="text-xs text-muted-foreground line-clamp-2 mb-4">{story.summary}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] text-muted-foreground font-medium">{new Date(story.createdAt).toLocaleDateString()}</span>
+                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full hover:bg-primary/10">
+                          <ChevronRight className="h-4 w-4 text-primary" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )) : (
+                  <div className="col-span-1 md:col-span-4 py-20 text-center glass rounded-[2.5rem]">
+                    <Library className="h-16 w-16 text-slate-200 mx-auto mb-4" />
+                    <h3 className="text-2xl font-bold">Your library is empty</h3>
+                    <p className="text-muted-foreground mb-6">Start writing and saving stories to fill your shelves!</p>
+                    <Button onClick={() => setView('creator')} className="rounded-full px-8">Create Your First Tale</Button>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+
           {view === 'history' && (
             <motion.div key="history" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="max-w-6xl mx-auto space-y-8">
               <header>
                 <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
-                  <History className="h-8 w-8 text-primary" /> Story History
+                  <History className="h-8 w-8 text-primary" /> Recent History
                 </h1>
                 <p className="text-muted-foreground font-medium">Magical tales from the last 7 days.</p>
               </header>
