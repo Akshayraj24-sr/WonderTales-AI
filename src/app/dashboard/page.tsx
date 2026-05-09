@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -7,25 +8,18 @@ import {
   BookOpen, 
   Trophy, 
   Activity, 
-  Settings, 
   LogOut, 
   PlusCircle,
   Sparkles,
   ChevronRight,
-  Heart,
   UserCircle,
   Menu,
   Ghost,
   Star,
-  Cat,
-  Zap,
-  History,
-  Medal,
   Library,
   Flame,
-  Search,
-  BookMarked,
-  X,
+  History,
+  Medal,
   Moon,
   Sun
 } from 'lucide-react';
@@ -46,6 +40,7 @@ import { cn } from '@/lib/utils';
 import { getStreakData, type StreakData } from '@/lib/streak';
 import { getXPData, getLevelInfo } from '@/lib/xp';
 import { XpLevelCard } from '@/components/XpLevelCard';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -62,12 +57,85 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
+const SETTING_THEMES: Record<string, { gradient: string; emojis: string[] }> = {
+  Space: { gradient: "from-[#0D0D2B] to-[#4A0080]", emojis: ["🚀", "🪐", "⭐", "🛸", "☄️", "👽", "🛰️"] },
+  Forest: { gradient: "from-[#0A3D0A] to-[#228B22]", emojis: ["🌲", "🍄", "🦉", "🦌", "🌿", "🐿️", "🦊"] },
+  Ocean: { gradient: "from-[#003366] to-[#0099CC]", emojis: ["🐬", "🐙", "🐚", "🐠", "🌊", "🐋", "🦈"] },
+  Castle: { gradient: "from-[#3D0000] to-[#B8860B]", emojis: ["🏰", "⚔️", "👑", "🛡️", "🐉", "🧙", "💎"] },
+  City: { gradient: "from-[#1A1A2E] to-[#16213E]", emojis: ["🏙️", "🚕", "🏢", "🚉", "🗼", "🌇", "🍕"] },
+  Default: { gradient: "from-[#7C3AED] to-[#A855F7]", emojis: ["✨", "🌈", "🍭", "🎈", "🎭", "🪄", "🌟"] }
+};
+
 const MILESTONES = {
   3: { name: 'Story Starter', emoji: '🌱' },
   7: { name: 'On Fire', emoji: '🔥' },
   14: { name: 'Story Hero', emoji: '🦸' },
   30: { name: 'Legend', emoji: '👑' },
 };
+
+function StoryCoverCard({ story, onClick }: { story: any; onClick: () => void }) {
+  const setting = story.input?.setting || 'Default';
+  const theme = SETTING_THEMES[setting] || SETTING_THEMES.Default;
+  
+  // Deterministic "random" positions based on story ID
+  const getPosition = (index: number) => {
+    const seed = story.id.charCodeAt(index % story.id.length);
+    return {
+      left: `${(seed * 7) % 80 + 10}%`,
+      top: `${(seed * 13) % 60 + 10}%`,
+      delay: `${(seed % 5)}s`,
+      duration: `${3 + (seed % 3)}s`
+    };
+  };
+
+  return (
+    <Card 
+      className={cn(
+        "relative w-[140px] h-[190px] rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-none group flex-shrink-0",
+        "bg-gradient-to-br",
+        theme.gradient
+      )}
+      onClick={onClick}
+    >
+      <div className="absolute top-1 right-1 z-20">
+        <Sparkles className="h-4 w-4 text-yellow-300 opacity-60 group-hover:opacity-100" />
+      </div>
+
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {theme.emojis.slice(0, 5).map((emoji, i) => {
+          const pos = getPosition(i);
+          return (
+            <motion.div
+              key={i}
+              className="absolute text-2xl"
+              style={{ left: pos.left, top: pos.top }}
+              animate={{ y: [0, -6, 0] }}
+              transition={{ duration: parseFloat(pos.duration), repeat: Infinity, delay: parseFloat(pos.delay) }}
+            >
+              {emoji}
+            </motion.div>
+          );
+        })}
+      </div>
+
+      <div className="absolute bottom-0 left-0 right-0 p-3 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
+        <p className="text-[10px] text-white/70 font-bold truncate mb-0.5">
+          {story.input?.characterName || 'Brave Friend'}
+        </p>
+        <h4 className="text-xs font-bold text-white leading-tight line-clamp-2">
+          {story.title}
+        </h4>
+        {story.rating && (
+          <div className="flex gap-0.5 mt-1">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Star key={i} className={cn("h-2 w-2", i < story.rating ? "text-yellow-400 fill-yellow-400" : "text-white/20")} />
+            ))}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -134,31 +202,18 @@ export default function DashboardPage() {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [view]);
 
-  // Recent stories for the hub (Latest 6)
+  // Recent stories for the hub (Latest 10)
   const latestStoriesQuery = useMemoFirebase(() => {
     if (!user || !db) return null;
     return query(
       collection(db, 'users', user.uid, 'childProfiles', 'default', 'stories'),
       orderBy('updatedAt', 'desc'),
-      limit(6)
+      limit(10)
     );
   }, [user, db]);
   const { data: recentStories } = useCollection(latestStoriesQuery);
 
-  // History query (Last 7 days)
-  const historyStoriesQuery = useMemoFirebase(() => {
-    if (!user || !db) return null;
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    return query(
-      collection(db, 'users', user.uid, 'childProfiles', 'default', 'stories'),
-      where('updatedAt', '>=', Timestamp.fromDate(sevenDaysAgo)),
-      orderBy('updatedAt', 'desc')
-    );
-  }, [user, db]);
-  const { data: historyStories } = useCollection(historyStoriesQuery);
-
-  // Full Library query (All saved stories)
+  // Full Library query
   const allStoriesQuery = useMemoFirebase(() => {
     if (!user || !db) return null;
     return query(
@@ -184,7 +239,7 @@ export default function DashboardPage() {
       const story = await generateAIStory(input);
       setCurrentStory(story);
       setCurrentInput(input);
-      setCurrentStoryId(undefined); // New story
+      setCurrentStoryId(undefined);
       setView('reader');
     } catch (error) {
       console.error(error);
@@ -210,11 +265,11 @@ export default function DashboardPage() {
 
   const NavItems = () => (
     <>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('hub'); setIsNavOpen(false); }}><Activity className="h-5 w-5" /> Dashboard</Button>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('creator'); setIsNavOpen(false); }}><PlusCircle className="h-5 w-5" /> Create Story</Button>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('library'); setIsNavOpen(false); }}><Library className="h-5 w-5" /> The Great Library</Button>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('history'); setIsNavOpen(false); }}><History className="h-5 w-5" /> History (7d)</Button>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('achievements'); setIsNavOpen(false); }}><Medal className="h-5 w-5" /> Achievements</Button>
+      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('hub'); setIsNavOpen(false); }}><Activity className="h-5 w-5" /> Dashboard</Button>
+      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('creator'); setIsNavOpen(false); }}><PlusCircle className="h-5 w-5" /> Create Story</Button>
+      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('library'); setIsNavOpen(false); }}><Library className="h-5 w-5" /> The Great Library</Button>
+      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('history'); setIsNavOpen(false); }}><History className="h-5 w-5" /> History (7d)</Button>
+      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('achievements'); setIsNavOpen(false); }}><Medal className="h-5 w-5" /> Achievements</Button>
     </>
   );
 
@@ -240,10 +295,9 @@ export default function DashboardPage() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden">
+    <div className="min-h-screen flex flex-col relative overflow-hidden bg-background">
       {bedtimeMode && <StarsBackground />}
       
-      {/* Milestone Popup */}
       <AnimatePresence>
         {milestonePopup && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
@@ -257,26 +311,14 @@ export default function DashboardPage() {
               <div className="text-7xl mb-6">{milestonePopup.emoji}</div>
               <h2 className="text-3xl font-headline font-bold text-accent mb-2">New Milestone!</h2>
               <p className="text-xl font-bold text-primary mb-4">{milestonePopup.name}</p>
-              <p className="text-muted-foreground mb-8">You've reached a {milestonePopup.count} day streak! You're becoming a true storyteller.</p>
-              <Button 
-                onClick={() => setMilestonePopup(null)}
-                className="w-full rounded-full h-14 text-lg font-bold bg-accent hover:bg-accent/90"
-              >
-                Keep going!
-              </Button>
+              <p className="text-muted-foreground mb-8">You've reached a {milestonePopup.count} day streak!</p>
+              <Button onClick={() => setMilestonePopup(null)} className="w-full rounded-full h-14 text-lg font-bold bg-accent hover:bg-accent/90">Keep going!</Button>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      {!bedtimeMode && (
-        <div className="absolute inset-0 pointer-events-none opacity-20">
-          <motion.div animate={{ y: [0, -20, 0] }} transition={{ duration: 5, repeat: Infinity }} className="absolute top-[15%] left-[5%] text-primary"><Ghost className="h-16 w-16" /></motion.div>
-          <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 7, repeat: Infinity }} className="absolute bottom-[20%] right-[10%] text-accent"><Star className="h-12 w-12" /></motion.div>
-        </div>
-      )}
-
-      <header className="h-20 bg-white/80 bedtime-mode:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 bedtime-mode:border-slate-800 px-8 flex items-center justify-between sticky top-0 z-50">
+      <header className="h-20 bg-white/80 bedtime-mode:bg-slate-900/80 backdrop-blur-md border-b px-8 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-4">
           <Sheet open={isNavOpen} onOpenChange={setIsNavOpen}>
             <SheetTrigger asChild>
@@ -290,9 +332,7 @@ export default function DashboardPage() {
                   <Sparkles className="h-8 w-8 text-primary" /> WonderTales
                 </SheetTitle>
               </SheetHeader>
-              <nav className="flex flex-col gap-2 mt-8">
-                <NavItems />
-              </nav>
+              <nav className="flex flex-col gap-2 mt-8"><NavItems /></nav>
             </SheetContent>
           </Sheet>
           <span className="text-2xl font-headline font-bold text-accent hidden md:inline">WonderTales</span>
@@ -304,33 +344,33 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="rounded-full hover:bg-primary/10"
-            onClick={() => setBedtimeMode(!bedtimeMode)}
-          >
+          <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setBedtimeMode(!bedtimeMode)}>
             {bedtimeMode ? <Sun className="h-6 w-6 text-yellow-400" /> : <Moon className="h-6 w-6 text-slate-500" />}
           </Button>
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-10 w-10 p-0 rounded-full ring-2 ring-primary/20 hover:ring-primary/40 transition-all">
-                <Avatar><AvatarImage src={profileData?.avatarUrl} /><AvatarFallback>{user.displayName?.[0]}</AvatarFallback></Avatar>
+              <Button variant="ghost" className="h-10 w-10 p-0 rounded-full ring-2 ring-primary/20">
+                <Avatar>
+                  <AvatarImage src={profileData?.avatarUrl} />
+                  <AvatarFallback className="bg-primary/20 text-primary font-bold">
+                    {(profileData?.username || user.displayName || user.email)?.[0]?.toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64 rounded-[2rem] p-4 shadow-2xl border-none bedtime-mode:bg-slate-800">
               <DropdownMenuLabel>
                 <div className="flex flex-col">
-                  <span className="font-bold text-lg">{profileData?.username || user.displayName}</span>
-                  <span className="text-xs text-muted-foreground font-normal">{user.email}</span>
+                  <span className="font-bold text-lg">{profileData?.username || user.displayName || 'Hero'}</span>
+                  <span className="text-xs text-muted-foreground">{user.email}</span>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-2" />
-              <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('profile')}>Profile Settings</DropdownMenuItem>
-              <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('preferences')}>App Preferences</DropdownMenuItem>
+              <DropdownMenuItem className="rounded-xl h-10" onClick={() => setView('profile')}>Profile Settings</DropdownMenuItem>
+              <DropdownMenuItem className="rounded-xl h-10" onClick={() => setView('preferences')}>App Preferences</DropdownMenuItem>
               <DropdownMenuSeparator className="my-2" />
-              <DropdownMenuItem onClick={handleLogout} className="text-destructive rounded-xl h-10 px-4 focus:bg-destructive/10">
+              <DropdownMenuItem onClick={handleLogout} className="text-destructive rounded-xl h-10 focus:bg-destructive/10">
                 <LogOut className="h-4 w-4 mr-2" /> Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -341,103 +381,82 @@ export default function DashboardPage() {
       <main className="flex-1 p-6 md:p-10 z-10">
         <AnimatePresence mode="wait">
           {view === 'hub' && (
-            <motion.div key="hub" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto space-y-10">
+            <motion.div key="hub" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto space-y-12">
               <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
                   <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
-                    Welcome Back, {user.displayName?.split(' ')[0]}! {userLevel.emoji}
+                    Welcome, {profileData?.username?.split(' ')[0] || user.displayName?.split(' ')[0] || 'Hero'}! {userLevel.emoji}
                   </h1>
-                  <p className="text-muted-foreground font-medium">Which world will you explore today?</p>
+                  <p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p>
                 </div>
-                <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 transition-transform hover:scale-105" onClick={() => setView('creator')}>
+                <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2" onClick={() => setView('creator')}>
                   <Plus className="h-6 w-6" /> Create New Tale
                 </Button>
               </header>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800 bedtime-mode:to-slate-900">
+                <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800">
                   <CardContent className="p-8 flex items-center gap-8 h-full">
-                    <div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-6 rounded-[2.5rem] relative group">
+                    <div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-6 rounded-[2.5rem]">
                       <Flame className={cn("h-16 w-16 text-orange-500", streakData?.currentStreak && streakData.currentStreak > 0 ? "animate-pulse" : "opacity-40")} />
-                      {streakData?.currentStreak && streakData.currentStreak > 0 && (
-                        <div className="absolute -top-2 -right-2 bg-accent text-white h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ring-4 ring-white bedtime-mode:ring-slate-900">
-                          {streakData.currentStreak}
-                        </div>
-                      )}
                     </div>
-                    <div className="flex-1">
+                    <div>
                       {streakData?.currentStreak && streakData.currentStreak > 0 ? (
                         <div className="flex items-baseline gap-2">
                           <span className="text-[40px] font-bold leading-none">{streakData.currentStreak}</span>
                           <span className="text-xl font-bold text-muted-foreground">day streak!</span>
                         </div>
                       ) : (
-                        <h3 className="text-2xl font-headline font-bold text-slate-700 bedtime-mode:text-slate-300">Start your streak today! 🌟</h3>
+                        <h3 className="text-2xl font-headline font-bold">Start your streak today! 🌟</h3>
                       )}
                       <p className="text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p>
                     </div>
                   </CardContent>
                 </Card>
-
                 <XpLevelCard />
               </div>
-
-              <section className="relative overflow-hidden rounded-[3rem] bg-gradient-to-r from-primary to-accent p-10 text-white shadow-2xl">
-                <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
-                  <div className="bg-white/20 p-6 rounded-3xl backdrop-blur-sm">
-                    <Flame className="h-16 w-16 text-yellow-400 animate-pulse" />
-                  </div>
-                  <div className="text-center md:text-left space-y-2">
-                    <h3 className="text-3xl font-headline font-bold">Recommended for You!</h3>
-                    <p className="text-xl font-medium opacity-90">Discover the epic story of the Ramayana in 4 magical parts.</p>
-                    <div className="pt-4 flex flex-wrap gap-4 justify-center md:justify-start">
-                      <Button variant="secondary" className="rounded-full font-bold px-8 h-12" onClick={() => setView('creator')}>
-                        Read Now
-                      </Button>
-                      <Button variant="ghost" className="rounded-full font-bold text-white hover:bg-white/10" onClick={() => setView('library')}>
-                        See More Like This
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-                <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
-                <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-accent/20 rounded-full blur-3xl" />
-              </section>
 
               <section className="space-y-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
-                    <Activity className="h-6 w-6 text-primary" /> Your Recent Adventures
+                    <Library className="h-6 w-6 text-primary" /> Your Recent Adventures
                   </h2>
                   <Button variant="link" className="font-bold text-primary" onClick={() => setView('library')}>
-                    View Library <ChevronRight className="h-4 w-4" />
+                    Full Library <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {recentStories?.length ? recentStories.map((story: any) => (
-                    <Card key={story.id} className="glass rounded-[2rem] overflow-hidden hover:shadow-xl transition-all border-none group">
-                      <div className={cn("h-32 flex items-center justify-center text-5xl group-hover:scale-110 transition-transform", story.isAncient ? "bg-orange-100 bedtime-mode:bg-orange-900/20" : "bg-primary/10")}>
-                        {story.isAncient ? <History className="h-12 w-12 text-orange-400" /> : '✨'}
+                
+                <ScrollArea className="w-full whitespace-nowrap pb-4">
+                  <div className="flex gap-6">
+                    {recentStories?.length ? recentStories.map((story: any) => (
+                      <StoryCoverCard 
+                        key={story.id} 
+                        story={story} 
+                        onClick={() => handleContinueStory(story)} 
+                      />
+                    )) : (
+                      <div className="h-[190px] w-full glass rounded-[2rem] flex flex-col items-center justify-center text-center p-8 border-dashed border-2">
+                        <Sparkles className="h-8 w-8 text-slate-300 mb-2" />
+                        <p className="font-bold text-muted-foreground">No stories yet!</p>
                       </div>
-                      <CardContent className="p-6">
-                        <div className="flex justify-between items-start mb-2">
-                          <h3 className="text-xl font-bold truncate">{story.title}</h3>
-                          {story.isAncient && <span className="bg-orange-100 bedtime-mode:bg-orange-900/30 text-orange-600 bedtime-mode:text-orange-400 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Ancient Epic</span>}
-                        </div>
-                        <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{story.summary}</p>
-                        <Button variant="secondary" className="w-full rounded-xl font-bold hover:bg-primary/20" onClick={() => handleContinueStory(story)}>
-                          Continue Reading
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  )) : (
-                    <div className="col-span-1 md:col-span-3 py-20 glass rounded-[2.5rem] flex flex-col items-center text-center">
-                      <Sparkles className="h-12 w-12 text-slate-300 mb-4" />
-                      <h3 className="text-xl font-bold">No stories yet</h3>
-                      <p className="text-muted-foreground mb-6">Create your first tale or explore an ancient legend!</p>
-                      <Button onClick={() => setView('creator')} className="rounded-full px-8">Get Started</Button>
+                    )}
+                  </div>
+                  <ScrollBar orientation="horizontal" />
+                </ScrollArea>
+              </section>
+
+              <section className="relative overflow-hidden rounded-[3rem] bg-gradient-to-r from-primary to-accent p-10 text-white shadow-2xl">
+                <div className="relative z-10 flex flex-col md:flex-row items-center gap-8 text-center md:text-left">
+                  <div className="bg-white/20 p-6 rounded-3xl backdrop-blur-sm">
+                    <History className="h-16 w-16 text-yellow-400" />
+                  </div>
+                  <div className="space-y-2">
+                    <h3 className="text-3xl font-headline font-bold">Explore a Legend</h3>
+                    <p className="text-xl font-medium opacity-90">Experience the epic tale of the Ramayana in 4 magical parts.</p>
+                    <div className="pt-4 flex flex-wrap gap-4 justify-center md:justify-start">
+                      <Button variant="secondary" className="rounded-full font-bold px-8 h-12" onClick={() => setView('creator')}>Read Legend</Button>
                     </div>
-                  )}
+                  </div>
                 </div>
               </section>
             </motion.div>
@@ -450,34 +469,24 @@ export default function DashboardPage() {
                   <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
                     <Library className="h-8 w-8 text-primary" /> The Great Library
                   </h1>
-                  <p className="text-muted-foreground font-medium">All your magical memories, saved forever.</p>
+                  <p className="text-muted-foreground font-medium text-lg">All your magical memories, saved forever.</p>
                 </div>
+                <Button variant="ghost" className="font-bold gap-2" onClick={() => setView('hub')}>
+                  <ChevronRight className="h-4 w-4 rotate-180" /> Back
+                </Button>
               </header>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
                 {allStories?.length ? allStories.map((story: any) => (
-                  <Card key={story.id} className="glass rounded-[2rem] overflow-hidden border-none hover:shadow-2xl transition-all cursor-pointer group" onClick={() => handleContinueStory(story)}>
-                    <div className="h-40 bg-slate-50 bedtime-mode:bg-slate-800 flex items-center justify-center text-6xl group-hover:scale-105 transition-transform">
-                      {story.chapters?.[0]?.emoji_illustration || '📜'}
-                    </div>
-                    <CardContent className="p-6">
-                      <div className="flex items-center gap-2 mb-2">
-                        <BookMarked className="h-3 w-3 text-primary" />
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">{story.isAncient ? 'Legend' : 'Adventure'}</span>
-                      </div>
-                      <h3 className="font-bold text-lg mb-1 truncate group-hover:text-primary transition-colors">{story.title}</h3>
-                      <p className="text-xs text-muted-foreground line-clamp-2 mb-4">{story.summary}</p>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-muted-foreground font-medium">{new Date(story.createdAt).toLocaleDateString()}</span>
-                        <ChevronRight className="h-4 w-4 text-primary" />
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <StoryCoverCard 
+                    key={story.id} 
+                    story={story} 
+                    onClick={() => handleContinueStory(story)} 
+                  />
                 )) : (
-                  <div className="col-span-1 md:col-span-4 py-20 text-center glass rounded-[2.5rem]">
+                  <div className="col-span-full py-20 text-center glass rounded-[2.5rem]">
                     <Library className="h-16 w-16 text-slate-200 mx-auto mb-4" />
                     <h3 className="text-2xl font-bold">Your library is empty</h3>
-                    <p className="text-muted-foreground mb-6">Start writing and saving stories to fill your shelves!</p>
-                    <Button onClick={() => setView('creator')} className="rounded-full px-8">Create Your First Tale</Button>
+                    <Button onClick={() => setView('creator')} className="mt-4 rounded-full px-8">Create First Tale</Button>
                   </div>
                 )}
               </div>
@@ -486,58 +495,18 @@ export default function DashboardPage() {
 
           {view === 'history' && (
             <motion.div key="history" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="max-w-6xl mx-auto space-y-8">
-              <header>
-                <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
-                  <History className="h-8 w-8 text-primary" /> Recent History
-                </h1>
-                <p className="text-muted-foreground font-medium">Magical tales from the last 7 days.</p>
+              <header className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
+                    <History className="h-8 w-8 text-primary" /> Recent History
+                  </h1>
+                  <p className="text-muted-foreground font-medium">Stories from the last 7 days.</p>
+                </div>
+                <Button variant="ghost" onClick={() => setView('hub')}>Back</Button>
               </header>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {historyStories?.length ? historyStories.map((story: any) => (
-                  <Card key={story.id} className="glass rounded-[2rem] overflow-hidden border-none hover:shadow-xl transition-all">
-                    <div className="h-24 bg-slate-100 bedtime-mode:bg-slate-800 flex items-center justify-center text-4xl">
-                      {story.chapters?.[0]?.emoji_illustration || '📜'}
-                    </div>
-                    <CardContent className="p-6">
-                      <h3 className="font-bold text-lg mb-1 truncate">{story.title}</h3>
-                      <p className="text-xs text-muted-foreground mb-4">
-                        {new Date(story.updatedAt).toLocaleDateString()}
-                      </p>
-                      <Button variant="outline" className="w-full rounded-xl" onClick={() => handleContinueStory(story)}>
-                        Re-read Tale
-                      </Button>
-                    </CardContent>
-                  </Card>
-                )) : (
-                  <div className="col-span-3 py-10 text-center text-muted-foreground">
-                    No history found in the last 7 days.
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {view === 'achievements' && (
-            <motion.div key="achievements" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="max-w-4xl mx-auto">
-              <header className="mb-10 text-center">
-                <Trophy className="h-16 w-16 text-yellow-500 mx-auto mb-4" />
-                <h1 className="text-4xl font-headline font-bold">Magical Achievements</h1>
-                <p className="text-muted-foreground">Unlock badges as you tell and read stories!</p>
-              </header>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-                {[
-                  { name: 'First Tale', icon: '✨', unlocked: true },
-                  { name: 'Ancient Reader', icon: '📜', unlocked: false },
-                  { name: 'Night Owl', icon: '🦉', unlocked: true },
-                  { name: 'Story Master', icon: '👑', unlocked: false },
-                  { name: 'Animal Friend', icon: '🐾', unlocked: false },
-                  { name: 'Polyglot', icon: '🌍', unlocked: false }
-                ].map((ach, i) => (
-                  <Card key={i} className={cn("rounded-3xl border-none p-6 text-center transition-all", ach.unlocked ? "glass bg-yellow-50/50 bedtime-mode:bg-yellow-900/10" : "bg-slate-100 bedtime-mode:bg-slate-800 opacity-50")}>
-                    <div className="text-4xl mb-3">{ach.icon}</div>
-                    <h3 className="font-bold">{ach.name}</h3>
-                    <p className="text-xs mt-1">{ach.unlocked ? 'Unlocked!' : 'Locked'}</p>
-                  </Card>
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-6">
+                {recentStories?.map((story: any) => (
+                  <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} />
                 ))}
               </div>
             </motion.div>
@@ -564,15 +533,30 @@ export default function DashboardPage() {
             </motion.div>
           )}
 
-          {view === 'profile' && (
-            <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              <ProfileSettings onBack={() => setView('hub')} />
-            </motion.div>
-          )}
-
-          {view === 'preferences' && (
-            <motion.div key="preferences" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-              <AppPreferences onBack={() => setView('hub')} />
+          {view === 'profile' && <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><ProfileSettings onBack={() => setView('hub')} /></motion.div>}
+          {view === 'preferences' && <motion.div key="preferences" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><AppPreferences onBack={() => setView('hub')} /></motion.div>}
+          
+          {view === 'achievements' && (
+            <motion.div key="achievements" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="max-w-4xl mx-auto space-y-8">
+              <header className="text-center">
+                <Trophy className="h-16 w-16 text-yellow-500 mx-auto mb-4" />
+                <h1 className="text-4xl font-headline font-bold">Magical Achievements</h1>
+              </header>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                {[
+                  { name: 'First Tale', icon: '✨', unlocked: true },
+                  { name: 'Ancient Reader', icon: '📜', unlocked: false },
+                  { name: 'Night Owl', icon: '🦉', unlocked: bedtimeMode },
+                  { name: 'Story Master', icon: '👑', unlocked: xpData.totalXP >= 1000 },
+                  { name: 'Flame Walker', icon: '🔥', unlocked: (streakData?.currentStreak || 0) >= 7 }
+                ].map((ach, i) => (
+                  <Card key={i} className={cn("rounded-3xl border-none p-6 text-center transition-all", ach.unlocked ? "glass bg-yellow-50/50" : "bg-slate-100 opacity-50")}>
+                    <div className="text-4xl mb-3">{ach.icon}</div>
+                    <h3 className="font-bold text-lg">{ach.name}</h3>
+                    <p className="text-xs mt-1 font-bold text-muted-foreground uppercase">{ach.unlocked ? 'Unlocked!' : 'Keep Reading'}</p>
+                  </Card>
+                ))}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
