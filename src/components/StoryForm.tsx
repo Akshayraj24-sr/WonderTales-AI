@@ -12,23 +12,18 @@ import {
   Zap, 
   Edit3, 
   ChevronRight, 
-  Lightbulb, 
-  BookType,
-  Ghost,
   Languages,
   Moon,
-  Laugh,
-  Crown,
-  BookOpen,
   History,
-  Info
+  Info,
+  Heart,
+  CloudRain
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { StoryInput } from '@/ai/flows/ai-story-generation-flow';
 
 const schema = z.object({
@@ -39,6 +34,8 @@ const schema = z.object({
   customStoryStyle: z.string().optional(),
   language: z.string().min(1, "Select a language"),
   traditionalTheme: z.string().optional(),
+  magicalPower: z.string().min(1, "What magic do they use?"),
+  customMagicalPower: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -49,7 +46,7 @@ interface StoryFormProps {
 }
 
 const CHARACTER_TYPES = [
-  'Wizard', 'Explorer', 'Dinosaur', 'Space Pilot', 'Dragon', 'Talking Animal', 'Other...'
+  'Wizard', 'Explorer', 'Dinosaur', 'Space Pilot', 'Dragon', 'Talking Animal', 'Cloud Spirit', 'Other...'
 ];
 
 const STORY_STYLES = [
@@ -57,6 +54,16 @@ const STORY_STYLES = [
   'Wacky Cartoon', 
   'Royal Kingdom (King/Queen)', 
   'Classic Moral Story', 
+  'Other...'
+];
+
+const MAGICAL_POWERS = [
+  'Flying through Clouds',
+  'Talking to Animals',
+  'Glowing in the Dark',
+  'Super Speed',
+  'Making Flowers Bloom',
+  'Turning into a Bird',
   'Other...'
 ];
 
@@ -76,24 +83,25 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
   const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      characterType: 'Explorer',
+      characterType: 'Wizard',
       storyStyle: 'Sleeping/Bedtime',
       language: 'English',
-      traditionalTheme: 'None'
+      traditionalTheme: 'None',
+      magicalPower: 'Flying through Clouds'
     }
   });
 
   const charType = watch('characterType');
   const styleType = watch('storyStyle');
   const selectedTheme = watch('traditionalTheme');
+  const magPower = watch('magicalPower');
   const isAncientMode = !!selectedTheme && selectedTheme !== 'None';
 
-  // Automatically adjust form if Ancient Theme is selected
   useEffect(() => {
     if (isAncientMode) {
-      // Simplified options for epics
-      setValue('characterType', 'Explorer');
+      setValue('characterType', 'Hero');
       setValue('storyStyle', 'Classic Moral Story');
+      setValue('magicalPower', 'Ancient Wisdom');
     }
   }, [isAncientMode, setValue]);
 
@@ -104,17 +112,23 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       storyStyle: data.storyStyle === 'Other...' ? data.customStoryStyle || 'A unique story' : data.storyStyle,
       language: data.language,
       traditionalTheme: data.traditionalTheme === 'None' ? undefined : data.traditionalTheme,
+      magicalPower: data.magicalPower === 'Other...' ? data.customMagicalPower || 'Magic Dust' : data.magicalPower,
     };
     propOnSubmit(finalData);
   };
 
   const handleMagicSuggestion = () => {
+    const randomChar = CHARACTER_TYPES[Math.floor(Math.random() * (CHARACTER_TYPES.length - 1))];
+    const randomPower = MAGICAL_POWERS[Math.floor(Math.random() * (MAGICAL_POWERS.length - 1))];
+    const randomStyle = STORY_STYLES[Math.floor(Math.random() * (STORY_STYLES.length - 1))];
+    
     reset({
-      characterName: 'Pip the Powerful',
-      characterType: 'Wizard',
-      storyStyle: 'Wacky Cartoon',
+      characterName: 'Sparkle Spark',
+      characterType: randomChar,
+      storyStyle: randomStyle,
       language: watch('language'),
-      traditionalTheme: 'None'
+      traditionalTheme: 'None',
+      magicalPower: randomPower,
     });
   };
 
@@ -145,7 +159,6 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
           </div>
 
           <form onSubmit={handleSubmit(onFinalSubmit)} className="space-y-10">
-            {/* Traditional Epic Selection (Now first as it changes the logic) */}
             <div className="relative p-8 rounded-[2.5rem] bg-orange-50 border border-orange-100 shadow-sm">
               <div className="space-y-4">
                 <Label className="text-2xl font-headline font-bold flex items-center gap-4 text-orange-600">
@@ -165,7 +178,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   </Select>
                   {isAncientMode && (
                     <p className="text-sm font-medium text-orange-600 flex items-center gap-2 px-2">
-                      <Info className="h-4 w-4" /> 4 magical chapters will be ready for today.
+                      <Info className="h-4 w-4" /> A 4-chapter legend installment will be created for today.
                     </p>
                   )}
                 </div>
@@ -179,33 +192,60 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                 animate={{ opacity: 1, y: 0 }}
                 className="space-y-10"
               >
-                <div className="p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100">
+                <div className="p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100 relative group transition-all hover:border-primary/30">
                   <Label className="text-2xl font-headline font-bold flex items-center gap-4 text-accent mb-4">
-                    <Edit3 className="h-6 w-6 text-primary" />
-                    What shall our brave friend be called?
+                    <Heart className="h-6 w-6 text-primary" />
+                    Whose heart beats at the center of this legend?
                   </Label>
                   <Input 
                     {...register('characterName')}
-                    placeholder="Hero or heroine's name (optional)..." 
-                    className="text-2xl h-16 rounded-2xl bg-white border-primary/20 focus:border-primary px-8 shadow-sm"
+                    placeholder="Name your hero or heroine (optional)..." 
+                    className="text-2xl h-16 rounded-2xl bg-white border-primary/20 focus:border-primary px-8 shadow-sm placeholder:text-slate-300"
                   />
                 </div>
 
                 {!isAncientMode && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-4">
-                      <Label className="text-xl font-bold flex items-center gap-3">
-                        <Stars className="h-5 w-5 text-blue-500" />
-                        Who is joining the adventure?
-                      </Label>
-                      <Select value={charType} onValueChange={(v) => setValue('characterType', v)}>
-                        <SelectTrigger className="h-14 rounded-2xl bg-white">
-                          <SelectValue placeholder="Select hero type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CHARACTER_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-4">
+                        <Label className="text-xl font-bold flex items-center gap-3">
+                          <Stars className="h-5 w-5 text-blue-500" />
+                          Who is joining the adventure?
+                        </Label>
+                        <Select value={charType} onValueChange={(v) => setValue('characterType', v)}>
+                          <SelectTrigger className="h-14 rounded-2xl bg-white">
+                            <SelectValue placeholder="Select hero type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CHARACTER_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        {charType === 'Other...' && (
+                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
+                            <Input {...register('customCharacterType')} placeholder="A brave unicorn? A tiny robot?" className="mt-2" />
+                          </motion.div>
+                        )}
+                      </div>
+
+                      <div className="space-y-4">
+                        <Label className="text-xl font-bold flex items-center gap-3">
+                          <CloudRain className="h-5 w-5 text-purple-500" />
+                          What special magic do they use?
+                        </Label>
+                        <Select value={magPower} onValueChange={(v) => setValue('magicalPower', v)}>
+                          <SelectTrigger className="h-14 rounded-2xl bg-white">
+                            <SelectValue placeholder="Select magical power" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {MAGICAL_POWERS.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        {magPower === 'Other...' && (
+                          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
+                            <Input {...register('customMagicalPower')} placeholder="Shooting rainbows? Time travel?" className="mt-2" />
+                          </motion.div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="space-y-4">
@@ -222,7 +262,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
+                  </>
                 )}
 
                 <div className="space-y-4">

@@ -16,6 +16,7 @@ const StoryInputSchema = z.object({
   language: z.string().describe('The language for the story (e.g., English, Hindi, Kannada, Tamil, Telugu).'),
   storyStyle: z.string().optional().describe('The mood (e.g., Bedtime, Cartoon, Moral).'),
   traditionalTheme: z.string().optional().describe('Optional traditional epic theme (e.g., Ramayana, Mahabharata).'),
+  magicalPower: z.string().optional().describe('A special magical power or skill the character possesses.'),
 });
 export type StoryInput = z.infer<typeof StoryInputSchema>;
 
@@ -54,6 +55,7 @@ const aiStoryGenerationFlow = ai.defineFlow(
       
       Details:
       Character: ${input.characterName || 'A brave friend'} (${input.characterType})
+      Magic Power: ${input.magicalPower || 'Whimsical Wonder'}
       Style: ${input.storyStyle || 'Whimsical Adventure'}
       Theme: ${isAncient ? `Ancient Epic: ${input.traditionalTheme}` : 'Original Tale'}
       
