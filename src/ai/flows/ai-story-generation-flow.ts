@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview A Genkit flow for generating whimsical children's stories or accurate ancient epics.
@@ -5,7 +6,7 @@
  * - Handles 4-chapter installments for Ancient Epics (Ramayana, etc.) to support daily reading.
  * - For Ancient Epics, it ensures accuracy to the source material and starts from the beginning.
  * - Handles 5-chapter arcs for standard whimsical stories.
- * - Supports multiple languages.
+ * - Supports multiple languages and dynamic character counts.
  */
 
 import { ai } from '@/ai/genkit';
@@ -18,6 +19,7 @@ const StoryInputSchema = z.object({
   storyStyle: z.string().optional().describe('The mood (e.g., Bedtime, Cartoon, Moral).'),
   traditionalTheme: z.string().optional().describe('Optional traditional epic theme (e.g., Ramayana, Mahabharata).'),
   favoriteAnimal: z.string().optional().describe('The character\'s favorite animal companion or friend.'),
+  characterCount: z.string().optional().describe('Description of the number of people in the story.'),
 });
 export type StoryInput = z.infer<typeof StoryInputSchema>;
 
@@ -56,6 +58,7 @@ const aiStoryGenerationFlow = ai.defineFlow(
       
       Details:
       Character: ${input.characterName || 'A brave friend'} (${input.characterType})
+      Group Size: ${input.characterCount || 'A solo hero'}
       Companion: ${input.favoriteAnimal || 'A magical friend'}
       Style: ${input.storyStyle || 'Whimsical Adventure'}
       Theme: ${isAncient ? `Ancient Epic: ${input.traditionalTheme}` : 'Original Tale'}
@@ -67,7 +70,7 @@ const aiStoryGenerationFlow = ai.defineFlow(
       - Generate EXACTLY 4 chapters for this first part of the epic.
       
       Requirements for Original Tales:
-      - Create a brand new whimsical adventure based on the character and style.
+      - Create a brand new whimsical adventure based on the character, mood, and group size.
       - Generate EXACTLY 5 chapters.
       
       General Requirements:

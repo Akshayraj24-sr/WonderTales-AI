@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -34,6 +35,7 @@ import { ProfileSettings } from '@/components/ProfileSettings';
 import { AppPreferences } from '@/components/AppPreferences';
 import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/ai-story-generation-flow';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -135,8 +137,8 @@ export default function DashboardPage() {
             <SheetContent side="left" className="rounded-r-[2rem]">
               <SheetHeader><SheetTitle className="flex items-center gap-2"><Sparkles className="h-8 w-8 text-primary" />WonderTales</SheetTitle></SheetHeader>
               <nav className="flex flex-col gap-2 mt-8">
-                <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => setView('hub')}><Activity /> Dashboard</Button>
-                <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => setView('creator')}><PlusCircle /> Create Story</Button>
+                <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('hub'); setIsNavOpen(false); }}><Activity /> Dashboard</Button>
+                <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl" onClick={() => { setView('creator'); setIsNavOpen(false); }}><PlusCircle /> Create Story</Button>
                 <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl"><BookOpen /> Library</Button>
               </nav>
             </SheetContent>
@@ -151,8 +153,12 @@ export default function DashboardPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-64 rounded-3xl p-4 shadow-xl">
-            <DropdownMenuLabel>{profileData?.username || user.displayName}</DropdownMenuLabel>
-            <p className="text-xs text-muted-foreground px-2 mb-2">{user.email}</p>
+            <DropdownMenuLabel>
+              <div className="flex flex-col">
+                <span className="font-bold">{profileData?.username || user.displayName}</span>
+                <span className="text-xs text-muted-foreground font-normal">{user.email}</span>
+              </div>
+            </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => setView('profile')}>Profile</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setView('preferences')}>Preferences</DropdownMenuItem>
@@ -227,6 +233,18 @@ export default function DashboardPage() {
                 onReset={() => setView('hub')}
                 existingStoryId={currentStoryId}
               />
+            </motion.div>
+          )}
+
+          {view === 'profile' && (
+            <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <ProfileSettings onBack={() => setView('hub')} />
+            </motion.div>
+          )}
+
+          {view === 'preferences' && (
+            <motion.div key="preferences" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+              <AppPreferences onBack={() => setView('hub')} />
             </motion.div>
           )}
         </AnimatePresence>

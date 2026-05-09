@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useEffect } from 'react';
@@ -16,7 +17,8 @@ import {
   History,
   Info,
   Heart,
-  Dog
+  Dog,
+  Users
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,6 +37,7 @@ const schema = z.object({
   traditionalTheme: z.string().optional(),
   favoriteAnimal: z.string().min(1, "Choose a companion!"),
   customFavoriteAnimal: z.string().optional(),
+  characterCount: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -73,6 +76,13 @@ const LANGUAGES = [
   'English', 'Hindi', 'Kannada', 'Tamil', 'Telugu'
 ];
 
+const CHARACTER_COUNTS = [
+  'Just the Hero',
+  '2 Brave Friends',
+  'A Small Journey Group (3-4)',
+  'A Whole Village/Crew'
+];
+
 interface StoryFormProps {
   onSubmit: (data: StoryInput) => void;
   isLoading: boolean;
@@ -86,7 +96,8 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       storyStyle: 'Sleeping/Bedtime',
       language: 'English',
       traditionalTheme: 'None',
-      favoriteAnimal: 'A Fluffy Puppy'
+      favoriteAnimal: 'A Fluffy Puppy',
+      characterCount: 'Just the Hero'
     }
   });
 
@@ -112,6 +123,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       language: data.language,
       traditionalTheme: data.traditionalTheme === 'None' ? undefined : data.traditionalTheme,
       favoriteAnimal: data.favoriteAnimal === 'Other...' ? data.customFavoriteAnimal || 'A secret friend' : data.favoriteAnimal,
+      characterCount: data.characterCount,
     };
     propOnSubmit(finalData);
   };
@@ -128,6 +140,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       language: watch('language'),
       traditionalTheme: 'None',
       favoriteAnimal: randomAnimal,
+      characterCount: CHARACTER_COUNTS[Math.floor(Math.random() * CHARACTER_COUNTS.length)],
     });
   };
 
@@ -194,11 +207,11 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                 <div className="p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100 relative group transition-all hover:border-primary/30">
                   <Label className="text-2xl font-headline font-bold flex items-center gap-4 text-accent mb-4">
                     <Heart className="h-6 w-6 text-primary" />
-                    Whose heart beats at the center of this tale?
+                    Who is the heart of this tale?
                   </Label>
                   <Input 
                     {...register('characterName')}
-                    placeholder="Name your hero or heroine (optional)..." 
+                    placeholder="Name your brave friend (optional)..." 
                     className="text-2xl h-16 rounded-2xl bg-white border-primary/20 focus:border-primary px-8 shadow-sm placeholder:text-slate-300"
                   />
                 </div>
@@ -258,6 +271,21 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                         </SelectTrigger>
                         <SelectContent>
                           {STORY_STYLES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-4">
+                      <Label className="text-xl font-bold flex items-center gap-3">
+                        <Users className="h-5 w-5 text-orange-500" />
+                        How many people are in this story?
+                      </Label>
+                      <Select value={watch('characterCount')} onValueChange={(v) => setValue('characterCount', v)}>
+                        <SelectTrigger className="h-14 rounded-2xl bg-white">
+                          <SelectValue placeholder="Select group size" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CHARACTER_COUNTS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
