@@ -173,7 +173,7 @@ export default function DashboardPage() {
               <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10">
                 <Menu className="h-6 w-6" />
               </Button>
-            </Trigger>
+            </SheetTrigger>
             <SheetContent side="left" className="rounded-r-[2.5rem] border-none shadow-2xl">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2 text-2xl font-headline font-bold text-accent">
