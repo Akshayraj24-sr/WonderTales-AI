@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -21,6 +22,7 @@ import { type StoryOutput, type StoryInput } from '@/ai/flows/ai-story-generatio
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, collection, setDoc, serverTimestamp } from 'firebase/firestore';
+import { updateStreak } from '@/lib/streak';
 
 interface StoryBookProps {
   story: StoryOutput;
@@ -56,6 +58,15 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
 
     saveProgress();
   }, [currentPage, user, db, existingStoryId]);
+
+  // Handle streak update when reaching the last page
+  useEffect(() => {
+    if (isLastPage) {
+      const { newStreak, milestoneReached } = updateStreak();
+      // Dispatch storage event manually for same-window detection in Dashboard
+      window.dispatchEvent(new Event('storage'));
+    }
+  }, [isLastPage]);
 
   const handleNext = () => {
     if (currentPage < story.chapters.length - 1) {

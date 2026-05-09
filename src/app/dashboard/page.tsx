@@ -25,7 +25,8 @@ import {
   Library,
   Flame,
   Search,
-  BookMarked
+  BookMarked,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -41,6 +42,7 @@ import { AppPreferences } from '@/components/AppPreferences';
 import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/ai-story-generation-flow';
 import { collection, query, orderBy, limit, doc, where, Timestamp } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import { getStreakData, type StreakData } from '@/lib/streak';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,6 +59,13 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
+const MILESTONES = {
+  3: { name: 'Story Starter', emoji: '🌱' },
+  7: { name: 'On Fire', emoji: '🔥' },
+  14: { name: 'Story Hero', emoji: '🦸' },
+  30: { name: 'Legend', emoji: '👑' },
+};
+
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
@@ -69,12 +78,42 @@ export default function DashboardPage() {
   const [currentStoryId, setCurrentStoryId] = useState<string | undefined>(undefined);
   const [isLoadingStory, setIsLoadingStory] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
+  const [streakData, setStreakData] = useState<StreakData | null>(null);
+  const [milestonePopup, setMilestonePopup] = useState<{ name: string; emoji: string; count: number } | null>(null);
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || !db) return null;
     return doc(db, 'users', user.uid);
   }, [user, db]);
   const { data: profileData } = useDoc(userDocRef);
+
+  useEffect(() => {
+    setStreakData(getStreakData());
+  }, [view]);
+
+  // Check for newly reached milestones (triggered from StoryBook via localStorage update)
+  useEffect(() => {
+    const handleStorageChange = () => {
+      const data = getStreakData();
+      setStreakData(data);
+      const m = MILESTONES[data.currentStreak as keyof typeof MILESTONES];
+      if (m) {
+        // We only show if it hasn't been shown in this session for this specific count
+        setMilestonePopup({ ...m, count: data.currentStreak });
+        if (typeof window !== 'undefined' && (window as any).confetti) {
+          (window as any).confetti({
+            particleCount: 150,
+            spread: 70,
+            origin: { y: 0.6 }
+          });
+        }
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    // Also check on mount/view change to hub
+    if (view === 'hub') handleStorageChange();
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [view]);
 
   // Recent stories for the hub (Latest 6)
   const latestStoriesQuery = useMemoFirebase(() => {
@@ -160,6 +199,32 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col relative overflow-hidden">
+      {/* Milestone Popup */}
+      <AnimatePresence>
+        {milestonePopup && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+            <motion.div 
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              className="bg-white rounded-[3rem] p-10 max-w-sm w-full text-center shadow-2xl relative overflow-hidden"
+            >
+              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary via-accent to-primary" />
+              <div className="text-7xl mb-6">{milestonePopup.emoji}</div>
+              <h2 className="text-3xl font-headline font-bold text-accent mb-2">New Milestone!</h2>
+              <p className="text-xl font-bold text-primary mb-4">{milestonePopup.name}</p>
+              <p className="text-muted-foreground mb-8">You've reached a {milestonePopup.count} day streak! You're becoming a true storyteller.</p>
+              <Button 
+                onClick={() => setMilestonePopup(null)}
+                className="w-full rounded-full h-14 text-lg font-bold bg-accent hover:bg-accent/90"
+              >
+                Keep going!
+              </Button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       {/* Background Decorations */}
       <div className="absolute inset-0 pointer-events-none opacity-20">
         <motion.div animate={{ y: [0, -20, 0] }} transition={{ duration: 5, repeat: Infinity }} className="absolute top-[15%] left-[5%] text-primary"><Ghost className="h-16 w-16" /></motion.div>
@@ -225,6 +290,47 @@ export default function DashboardPage() {
                   <Plus className="h-6 w-6" /> Create New Tale
                 </Button>
               </header>
+
+              {/* Streak Card */}
+              <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30">
+                <CardContent className="p-8 flex items-center gap-8">
+                  <div className="bg-orange-100 p-6 rounded-[2.5rem] relative group">
+                    <Flame className={cn("h-16 w-16 text-orange-500", streakData?.currentStreak && streakData.currentStreak > 0 ? "animate-pulse" : "opacity-40")} />
+                    {streakData?.currentStreak && streakData.currentStreak > 0 && (
+                      <div className="absolute -top-2 -right-2 bg-accent text-white h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ring-4 ring-white">
+                        {streakData.currentStreak}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    {streakData?.currentStreak && streakData.currentStreak > 0 ? (
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-[40px] font-bold text-slate-800 leading-none">{streakData.currentStreak}</span>
+                        <span className="text-xl font-bold text-muted-foreground">day streak!</span>
+                      </div>
+                    ) : (
+                      <h3 className="text-2xl font-headline font-bold text-slate-700">Start your streak today! 🌟</h3>
+                    )}
+                    <p className="text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p>
+                  </div>
+                  <div className="hidden md:flex flex-col gap-1 items-end">
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+                        <div 
+                          key={d} 
+                          className={cn(
+                            "h-3 w-3 rounded-full", 
+                            d <= (streakData?.currentStreak || 0) % 7 || (streakData?.currentStreak || 0) >= d 
+                              ? "bg-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.5)]" 
+                              : "bg-slate-200"
+                          )} 
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Weekly Progress</span>
+                  </div>
+                </CardContent>
+              </Card>
 
               {/* Magical Suggestion "Ad" Banner */}
               <section className="relative overflow-hidden rounded-[3rem] bg-gradient-to-r from-primary to-accent p-10 text-white shadow-2xl">
