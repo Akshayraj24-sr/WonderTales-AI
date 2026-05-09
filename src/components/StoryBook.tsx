@@ -11,7 +11,8 @@ import {
   Home,
   Sparkles,
   Calendar,
-  X
+  X,
+  Moon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -30,14 +31,16 @@ interface StoryBookProps {
   input: StoryInput;
   onReset: () => void;
   existingStoryId?: string;
+  bedtimeMode?: boolean;
 }
 
-export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookProps) {
+export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode }: StoryBookProps) {
   const [currentPage, setCurrentPage] = useState(0);
   const [isFlipping, setIsFlipping] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [xpToasts, setXpToasts] = useState<{ id: string; text: string }[]>([]);
   const [showLevelUp, setShowLevelUp] = useState<{ emoji: string; name: string } | null>(null);
+  const [showBedtimeFinish, setShowBedtimeFinish] = useState(false);
   const xpGrantedRef = useRef(false);
 
   const { speak, stop, speaking, supported } = useSpeech();
@@ -49,7 +52,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
   const chapter = story.chapters[currentPage];
   const isLastPage = currentPage === story.chapters.length - 1;
 
-  // Auto-save progress to Firestore
+  // Auto-save progress
   useEffect(() => {
     if (!user || !db || !existingStoryId) return;
 
@@ -64,15 +67,10 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
     saveProgress();
   }, [currentPage, user, db, existingStoryId]);
 
-  // Handle streak and XP update when reaching the last page
   useEffect(() => {
     if (isLastPage && !xpGrantedRef.current) {
       xpGrantedRef.current = true;
-      
-      // 1. Update Streak
       const { newStreak } = updateStreak();
-      
-      // 2. Calculate XP
       const currentMood = input.storyStyle || 'None';
       const moodIsNew = isNewMood(currentMood);
       
@@ -80,15 +78,12 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
       let streakBonus = newStreak > 0 ? 20 : 0;
       let moodBonus = moodIsNew ? 15 : 0;
       
-      // 3. Persist XP and mood
       updateUsedMood(currentMood);
       const { leveledUp, newLevel } = addXP(baseXP + streakBonus + moodBonus);
       
-      // 4. Trigger UI Events
       window.dispatchEvent(new Event('storage'));
       window.dispatchEvent(new Event('xp-update'));
 
-      // 5. Build and show toasts
       const toasts = [{ id: 'base', text: `+${baseXP} XP ✨` }];
       if (streakBonus) toasts.push({ id: 'streak', text: `+${streakBonus} Streak Bonus 🔥` });
       if (moodBonus) toasts.push({ id: 'mood', text: `+${moodBonus} New Mood Bonus 🌟` });
@@ -102,7 +97,6 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
         }, i * 400);
       });
 
-      // 6. Level Up Celebration
       if (leveledUp) {
         setTimeout(() => {
           setShowLevelUp({ emoji: newLevel.emoji, name: newLevel.name });
@@ -182,9 +176,54 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
     }
   };
 
+  const handleFinish = () => {
+    if (bedtimeMode) {
+      setShowBedtimeFinish(true);
+    } else {
+      onReset();
+    }
+  };
+
+  const handleSpeak = () => {
+    if (speaking) {
+      stop();
+    } else {
+      speak(chapter.story_text, bedtimeMode ? { rate: 0.75, pitch: 0.9 } : undefined);
+    }
+  };
+
   return (
     <div className="w-full max-w-5xl mx-auto py-8 px-4 space-y-8 relative">
-      {/* XP Toasts */}
+      {/* Bedtime Finish Overlay */}
+      <AnimatePresence>
+        {showBedtimeFinish && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="fixed inset-0 z-[300] bg-[#0D0D1A] flex flex-col items-center justify-center p-8 text-center"
+          >
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.3 }}
+            >
+              <Moon className="h-24 w-24 text-[#9B72CF] mb-8 animate-pulse mx-auto" />
+              <h2 className="text-5xl font-headline font-bold text-[#E8E8F0] mb-4">Sweet dreams! 😴</h2>
+              <p className="text-xl text-[#9B72CF] mb-12 max-w-md">
+                Lower your screen brightness for the best bedtime experience 🌟
+              </p>
+              <Button 
+                onClick={onReset}
+                variant="outline"
+                className="rounded-full border-[#9B72CF] text-[#9B72CF] hover:bg-[#9B72CF]/10 px-12 h-14 text-lg font-bold"
+              >
+                Return to Hub
+              </Button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <div className="fixed bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 z-[100] pointer-events-none">
         <AnimatePresence>
           {xpToasts.map(toast => (
@@ -193,7 +232,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -20, opacity: 0 }}
-              className="bg-white/90 backdrop-blur-md px-6 py-3 rounded-full shadow-lg border border-primary/20 text-lg font-bold text-accent"
+              className="bg-white/90 bedtime-mode:bg-slate-800/90 backdrop-blur-md px-6 py-3 rounded-full shadow-lg border border-primary/20 text-lg font-bold text-accent"
             >
               {toast.text}
             </motion.div>
@@ -201,7 +240,6 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
         </AnimatePresence>
       </div>
 
-      {/* Level Up Popup */}
       <AnimatePresence>
         {showLevelUp && (
           <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
@@ -209,7 +247,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              className="bg-white rounded-[3rem] p-10 max-w-sm w-full text-center shadow-2xl relative overflow-hidden"
+              className="bg-white bedtime-mode:bg-slate-900 rounded-[3rem] p-10 max-w-sm w-full text-center shadow-2xl relative overflow-hidden"
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-purple-400 via-primary to-purple-400" />
               <h2 className="text-3xl font-headline font-bold text-accent mb-4">Level Up! 🎉</h2>
@@ -243,7 +281,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
           {supported && (
             <Button 
               variant="secondary" 
-              onClick={() => speaking ? stop() : speak(chapter.story_text)}
+              onClick={handleSpeak}
               className="font-bold gap-2 rounded-full bg-primary/20 text-accent hover:bg-primary/30"
             >
               {speaking ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
@@ -263,8 +301,8 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
             transition={{ duration: 0.6 }}
             className="w-full"
           >
-            <Card className="storybook-page min-h-[600px] shadow-2xl rounded-[3.5rem] p-8 md:p-16 flex flex-col md:flex-row gap-10 border-8 border-white">
-              <div className="w-full md:w-1/2 flex flex-col items-center justify-center bg-slate-50 rounded-[2.5rem] p-8 relative overflow-hidden group">
+            <Card className="storybook-page min-h-[600px] shadow-2xl rounded-[3.5rem] p-8 md:p-16 flex flex-col md:flex-row gap-10 border-8 border-white bedtime-mode:border-slate-800">
+              <div className="w-full md:w-1/2 flex flex-col items-center justify-center bg-slate-50 bedtime-mode:bg-slate-800/50 rounded-[2.5rem] p-8 relative overflow-hidden group">
                 <div className="text-[10rem] mb-4 animate-float group-hover:scale-110 transition-transform">
                   {chapter.emoji_illustration}
                 </div>
@@ -279,12 +317,12 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
 
               <div className="w-full md:w-1/2 flex flex-col justify-between py-4">
                 <div className="space-y-8">
-                  <p className="text-2xl md:text-3xl leading-relaxed font-body font-medium text-slate-800">
+                  <p className="text-2xl md:text-3xl leading-relaxed font-body font-medium text-slate-800 bedtime-mode:text-slate-200">
                     {chapter.story_text}
                   </p>
                   
                   {isLastPage && (
-                    <div className="p-8 bg-primary/10 rounded-[2rem] text-center border-2 border-primary/20">
+                    <div className="p-8 bg-primary/10 bedtime-mode:bg-slate-800 rounded-[2rem] text-center border-2 border-primary/20">
                       {isAncient ? (
                         <>
                           <Calendar className="h-8 w-8 text-primary mx-auto mb-4" />
@@ -301,7 +339,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
                           <p className="text-muted-foreground font-medium">You completed this magical adventure!</p>
                         </>
                       )}
-                      <Button onClick={onReset} className="mt-6 rounded-full bg-accent hover:bg-accent/90 font-bold px-8">Return to Hub</Button>
+                      <Button onClick={handleFinish} className="mt-6 rounded-full bg-accent hover:bg-accent/90 font-bold px-8">Return to Hub</Button>
                     </div>
                   )}
                 </div>
@@ -314,7 +352,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
                         key={i} 
                         className={cn(
                           "h-2 w-8 rounded-full transition-all duration-300",
-                          i <= currentPage ? "bg-accent" : "bg-slate-200"
+                          i <= currentPage ? "bg-accent" : "bg-slate-200 bedtime-mode:bg-slate-700"
                         )}
                       />
                     ))}
@@ -331,7 +369,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
             size="icon" 
             onClick={handlePrev} 
             disabled={currentPage === 0 || isFlipping}
-            className="h-16 w-16 rounded-full shadow-2xl bg-white hover:bg-primary/20 border-4 border-white"
+            className="h-16 w-16 rounded-full shadow-2xl bg-white bedtime-mode:bg-slate-800 hover:bg-primary/20 border-4 border-white bedtime-mode:border-slate-800"
           >
             <ChevronLeft className="h-8 w-8" />
           </Button>
@@ -342,7 +380,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
             size="icon" 
             onClick={handleNext} 
             disabled={isLastPage || isFlipping}
-            className="h-16 w-16 rounded-full shadow-2xl bg-white hover:bg-primary/20 border-4 border-white"
+            className="h-16 w-16 rounded-full shadow-2xl bg-white bedtime-mode:bg-slate-800 hover:bg-primary/20 border-4 border-white bedtime-mode:border-slate-800"
           >
             <ChevronRight className="h-8 w-8" />
           </Button>

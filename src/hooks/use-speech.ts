@@ -10,7 +10,7 @@ export function useSpeech() {
     setSupported('speechSynthesis' in window);
   }, []);
 
-  const speak = useCallback((text: string) => {
+  const speak = useCallback((text: string, options?: { rate?: number; pitch?: number }) => {
     if (!supported) return;
 
     // Cancel any ongoing speech
@@ -28,8 +28,8 @@ export function useSpeech() {
     
     if (preferredVoice) utterance.voice = preferredVoice;
     
-    utterance.rate = 0.9; // Slightly slower for kids
-    utterance.pitch = 1.1; // Slightly higher/friendlier
+    utterance.rate = options?.rate ?? 0.9; // Default slightly slower for kids
+    utterance.pitch = options?.pitch ?? 1.1; // Default slightly higher/friendlier
 
     utterance.onstart = () => setSpeaking(true);
     utterance.onend = () => setSpeaking(false);

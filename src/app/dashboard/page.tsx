@@ -25,7 +25,9 @@ import {
   Flame,
   Search,
   BookMarked,
-  X
+  X,
+  Moon,
+  Sun
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -82,6 +84,21 @@ export default function DashboardPage() {
   const [streakData, setStreakData] = useState<StreakData | null>(null);
   const [xpData, setXpData] = useState({ totalXP: 0 });
   const [milestonePopup, setMilestonePopup] = useState<{ name: string; emoji: string; count: number } | null>(null);
+  const [bedtimeMode, setBedtimeMode] = useState(false);
+
+  useEffect(() => {
+    const savedBedtime = localStorage.getItem('wondertales_bedtime') === 'true';
+    setBedtimeMode(savedBedtime);
+  }, []);
+
+  useEffect(() => {
+    if (bedtimeMode) {
+      document.body.classList.add('bedtime-mode');
+    } else {
+      document.body.classList.remove('bedtime-mode');
+    }
+    localStorage.setItem('wondertales_bedtime', bedtimeMode.toString());
+  }, [bedtimeMode]);
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || !db) return null;
@@ -94,7 +111,7 @@ export default function DashboardPage() {
     setXpData(getXPData());
   }, [view]);
 
-  // Check for newly reached milestones (triggered from StoryBook via localStorage update)
+  // Check for newly reached milestones
   useEffect(() => {
     const handleStorageChange = () => {
       const data = getStreakData();
@@ -102,7 +119,6 @@ export default function DashboardPage() {
       setXpData(getXPData());
       const m = MILESTONES[data.currentStreak as keyof typeof MILESTONES];
       if (m) {
-        // We only show if it hasn't been shown in this session for this specific count
         setMilestonePopup({ ...m, count: data.currentStreak });
         if (typeof window !== 'undefined' && (window as any).confetti) {
           (window as any).confetti({
@@ -114,7 +130,6 @@ export default function DashboardPage() {
       }
     };
     window.addEventListener('storage', handleStorageChange);
-    // Also check on mount/view change to hub
     if (view === 'hub') handleStorageChange();
     return () => window.removeEventListener('storage', handleStorageChange);
   }, [view]);
@@ -203,8 +218,31 @@ export default function DashboardPage() {
     </>
   );
 
+  const StarsBackground = () => (
+    <div className="fixed inset-0 pointer-events-none z-0">
+      {Array.from({ length: 50 }).map((_, i) => (
+        <div 
+          key={i}
+          className="star"
+          style={{
+            left: `${Math.random() * 100}%`,
+            top: `${Math.random() * 100}%`,
+            width: `${Math.random() * 3}px`,
+            height: `${Math.random() * 3}px`,
+            '--duration': `${2 + Math.random() * 2}s`,
+            '--delay': `${Math.random() * 5}s`
+          } as any}
+        />
+      ))}
+      <div className="shooting-star" style={{ top: '20%', right: '10%' }} />
+      <div className="shooting-star" style={{ top: '60%', right: '30%', animationDelay: '4s' }} />
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col relative overflow-hidden">
+    <div className="min-h-screen flex flex-col relative overflow-hidden">
+      {bedtimeMode && <StarsBackground />}
+      
       {/* Milestone Popup */}
       <AnimatePresence>
         {milestonePopup && (
@@ -213,7 +251,7 @@ export default function DashboardPage() {
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              className="bg-white rounded-[3rem] p-10 max-w-sm w-full text-center shadow-2xl relative overflow-hidden"
+              className="bg-white bedtime-mode:bg-slate-900 rounded-[3rem] p-10 max-w-sm w-full text-center shadow-2xl relative overflow-hidden"
             >
               <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary via-accent to-primary" />
               <div className="text-7xl mb-6">{milestonePopup.emoji}</div>
@@ -231,13 +269,14 @@ export default function DashboardPage() {
         )}
       </AnimatePresence>
 
-      {/* Background Decorations */}
-      <div className="absolute inset-0 pointer-events-none opacity-20">
-        <motion.div animate={{ y: [0, -20, 0] }} transition={{ duration: 5, repeat: Infinity }} className="absolute top-[15%] left-[5%] text-primary"><Ghost className="h-16 w-16" /></motion.div>
-        <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 7, repeat: Infinity }} className="absolute bottom-[20%] right-[10%] text-accent"><Star className="h-12 w-12" /></motion.div>
-      </div>
+      {!bedtimeMode && (
+        <div className="absolute inset-0 pointer-events-none opacity-20">
+          <motion.div animate={{ y: [0, -20, 0] }} transition={{ duration: 5, repeat: Infinity }} className="absolute top-[15%] left-[5%] text-primary"><Ghost className="h-16 w-16" /></motion.div>
+          <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 7, repeat: Infinity }} className="absolute bottom-[20%] right-[10%] text-accent"><Star className="h-12 w-12" /></motion.div>
+        </div>
+      )}
 
-      <header className="h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 px-8 flex items-center justify-between sticky top-0 z-50">
+      <header className="h-20 bg-white/80 bedtime-mode:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 bedtime-mode:border-slate-800 px-8 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-4">
           <Sheet open={isNavOpen} onOpenChange={setIsNavOpen}>
             <SheetTrigger asChild>
@@ -245,7 +284,7 @@ export default function DashboardPage() {
                 <Menu className="h-6 w-6" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="rounded-r-[2.5rem] border-none shadow-2xl">
+            <SheetContent side="left" className="rounded-r-[2.5rem] border-none shadow-2xl bedtime-mode:bg-slate-900">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2 text-2xl font-headline font-bold text-accent">
                   <Sparkles className="h-8 w-8 text-primary" /> WonderTales
@@ -257,30 +296,46 @@ export default function DashboardPage() {
             </SheetContent>
           </Sheet>
           <span className="text-2xl font-headline font-bold text-accent hidden md:inline">WonderTales</span>
+          {bedtimeMode && (
+            <div className="bg-lavender-100 text-[#9B72CF] px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border border-[#9B72CF]/20">
+              <Moon className="h-3 w-3" /> Bedtime Mode
+            </div>
+          )}
         </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-10 w-10 p-0 rounded-full ring-2 ring-primary/20 hover:ring-primary/40 transition-all">
-              <Avatar><AvatarImage src={profileData?.avatarUrl} /><AvatarFallback>{user.displayName?.[0]}</AvatarFallback></Avatar>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-64 rounded-[2rem] p-4 shadow-2xl border-none">
-            <DropdownMenuLabel>
-              <div className="flex flex-col">
-                <span className="font-bold text-lg">{profileData?.username || user.displayName}</span>
-                <span className="text-xs text-muted-foreground font-normal">{user.email}</span>
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator className="my-2" />
-            <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('profile')}>Profile Settings</DropdownMenuItem>
-            <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('preferences')}>App Preferences</DropdownMenuItem>
-            <DropdownMenuSeparator className="my-2" />
-            <DropdownMenuItem onClick={handleLogout} className="text-destructive rounded-xl h-10 px-4 focus:bg-destructive/10">
-              <LogOut className="h-4 w-4 mr-2" /> Logout
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex items-center gap-3">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="rounded-full hover:bg-primary/10"
+            onClick={() => setBedtimeMode(!bedtimeMode)}
+          >
+            {bedtimeMode ? <Sun className="h-6 w-6 text-yellow-400" /> : <Moon className="h-6 w-6 text-slate-500" />}
+          </Button>
+          
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="h-10 w-10 p-0 rounded-full ring-2 ring-primary/20 hover:ring-primary/40 transition-all">
+                <Avatar><AvatarImage src={profileData?.avatarUrl} /><AvatarFallback>{user.displayName?.[0]}</AvatarFallback></Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64 rounded-[2rem] p-4 shadow-2xl border-none bedtime-mode:bg-slate-800">
+              <DropdownMenuLabel>
+                <div className="flex flex-col">
+                  <span className="font-bold text-lg">{profileData?.username || user.displayName}</span>
+                  <span className="text-xs text-muted-foreground font-normal">{user.email}</span>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('profile')}>Profile Settings</DropdownMenuItem>
+              <DropdownMenuItem className="rounded-xl h-10 px-4" onClick={() => setView('preferences')}>App Preferences</DropdownMenuItem>
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuItem onClick={handleLogout} className="text-destructive rounded-xl h-10 px-4 focus:bg-destructive/10">
+                <LogOut className="h-4 w-4 mr-2" /> Logout
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </header>
 
       <main className="flex-1 p-6 md:p-10 z-10">
@@ -300,13 +355,12 @@ export default function DashboardPage() {
               </header>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Streak Card */}
-                <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30">
+                <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800 bedtime-mode:to-slate-900">
                   <CardContent className="p-8 flex items-center gap-8 h-full">
-                    <div className="bg-orange-100 p-6 rounded-[2.5rem] relative group">
+                    <div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-6 rounded-[2.5rem] relative group">
                       <Flame className={cn("h-16 w-16 text-orange-500", streakData?.currentStreak && streakData.currentStreak > 0 ? "animate-pulse" : "opacity-40")} />
                       {streakData?.currentStreak && streakData.currentStreak > 0 && (
-                        <div className="absolute -top-2 -right-2 bg-accent text-white h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ring-4 ring-white">
+                        <div className="absolute -top-2 -right-2 bg-accent text-white h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ring-4 ring-white bedtime-mode:ring-slate-900">
                           {streakData.currentStreak}
                         </div>
                       )}
@@ -314,22 +368,20 @@ export default function DashboardPage() {
                     <div className="flex-1">
                       {streakData?.currentStreak && streakData.currentStreak > 0 ? (
                         <div className="flex items-baseline gap-2">
-                          <span className="text-[40px] font-bold text-slate-800 leading-none">{streakData.currentStreak}</span>
+                          <span className="text-[40px] font-bold leading-none">{streakData.currentStreak}</span>
                           <span className="text-xl font-bold text-muted-foreground">day streak!</span>
                         </div>
                       ) : (
-                        <h3 className="text-2xl font-headline font-bold text-slate-700">Start your streak today! 🌟</h3>
+                        <h3 className="text-2xl font-headline font-bold text-slate-700 bedtime-mode:text-slate-300">Start your streak today! 🌟</h3>
                       )}
                       <p className="text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p>
                     </div>
                   </CardContent>
                 </Card>
 
-                {/* Level Card */}
                 <XpLevelCard />
               </div>
 
-              {/* Magical Suggestion "Ad" Banner */}
               <section className="relative overflow-hidden rounded-[3rem] bg-gradient-to-r from-primary to-accent p-10 text-white shadow-2xl">
                 <div className="relative z-10 flex flex-col md:flex-row items-center gap-8">
                   <div className="bg-white/20 p-6 rounded-3xl backdrop-blur-sm">
@@ -348,7 +400,6 @@ export default function DashboardPage() {
                     </div>
                   </div>
                 </div>
-                {/* Decorative blobs */}
                 <div className="absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-3xl" />
                 <div className="absolute -bottom-10 -left-10 w-40 h-40 bg-accent/20 rounded-full blur-3xl" />
               </section>
@@ -365,13 +416,13 @@ export default function DashboardPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {recentStories?.length ? recentStories.map((story: any) => (
                     <Card key={story.id} className="glass rounded-[2rem] overflow-hidden hover:shadow-xl transition-all border-none group">
-                      <div className={cn("h-32 flex items-center justify-center text-5xl group-hover:scale-110 transition-transform", story.isAncient ? "bg-orange-100" : "bg-primary/10")}>
+                      <div className={cn("h-32 flex items-center justify-center text-5xl group-hover:scale-110 transition-transform", story.isAncient ? "bg-orange-100 bedtime-mode:bg-orange-900/20" : "bg-primary/10")}>
                         {story.isAncient ? <History className="h-12 w-12 text-orange-400" /> : '✨'}
                       </div>
                       <CardContent className="p-6">
                         <div className="flex justify-between items-start mb-2">
                           <h3 className="text-xl font-bold truncate">{story.title}</h3>
-                          {story.isAncient && <span className="bg-orange-100 text-orange-600 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Ancient Epic</span>}
+                          {story.isAncient && <span className="bg-orange-100 bedtime-mode:bg-orange-900/30 text-orange-600 bedtime-mode:text-orange-400 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Ancient Epic</span>}
                         </div>
                         <p className="text-sm text-muted-foreground line-clamp-2 mb-4">{story.summary}</p>
                         <Button variant="secondary" className="w-full rounded-xl font-bold hover:bg-primary/20" onClick={() => handleContinueStory(story)}>
@@ -401,16 +452,11 @@ export default function DashboardPage() {
                   </h1>
                   <p className="text-muted-foreground font-medium">All your magical memories, saved forever.</p>
                 </div>
-                <div className="relative hidden md:block w-72">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <input placeholder="Search your library..." className="w-full h-10 pl-10 pr-4 rounded-full border border-slate-200 bg-white/50 focus:outline-none focus:ring-2 focus:ring-primary/20" />
-                </div>
               </header>
-
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 {allStories?.length ? allStories.map((story: any) => (
                   <Card key={story.id} className="glass rounded-[2rem] overflow-hidden border-none hover:shadow-2xl transition-all cursor-pointer group" onClick={() => handleContinueStory(story)}>
-                    <div className="h-40 bg-slate-50 flex items-center justify-center text-6xl group-hover:scale-105 transition-transform">
+                    <div className="h-40 bg-slate-50 bedtime-mode:bg-slate-800 flex items-center justify-center text-6xl group-hover:scale-105 transition-transform">
                       {story.chapters?.[0]?.emoji_illustration || '📜'}
                     </div>
                     <CardContent className="p-6">
@@ -422,9 +468,7 @@ export default function DashboardPage() {
                       <p className="text-xs text-muted-foreground line-clamp-2 mb-4">{story.summary}</p>
                       <div className="flex items-center justify-between">
                         <span className="text-[10px] text-muted-foreground font-medium">{new Date(story.createdAt).toLocaleDateString()}</span>
-                        <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-full hover:bg-primary/10">
-                          <ChevronRight className="h-4 w-4 text-primary" />
-                        </Button>
+                        <ChevronRight className="h-4 w-4 text-primary" />
                       </div>
                     </CardContent>
                   </Card>
@@ -448,11 +492,10 @@ export default function DashboardPage() {
                 </h1>
                 <p className="text-muted-foreground font-medium">Magical tales from the last 7 days.</p>
               </header>
-
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {historyStories?.length ? historyStories.map((story: any) => (
                   <Card key={story.id} className="glass rounded-[2rem] overflow-hidden border-none hover:shadow-xl transition-all">
-                    <div className="h-24 bg-slate-100 flex items-center justify-center text-4xl">
+                    <div className="h-24 bg-slate-100 bedtime-mode:bg-slate-800 flex items-center justify-center text-4xl">
                       {story.chapters?.[0]?.emoji_illustration || '📜'}
                     </div>
                     <CardContent className="p-6">
@@ -481,7 +524,6 @@ export default function DashboardPage() {
                 <h1 className="text-4xl font-headline font-bold">Magical Achievements</h1>
                 <p className="text-muted-foreground">Unlock badges as you tell and read stories!</p>
               </header>
-
               <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
                 {[
                   { name: 'First Tale', icon: '✨', unlocked: true },
@@ -491,7 +533,7 @@ export default function DashboardPage() {
                   { name: 'Animal Friend', icon: '🐾', unlocked: false },
                   { name: 'Polyglot', icon: '🌍', unlocked: false }
                 ].map((ach, i) => (
-                  <Card key={i} className={cn("rounded-3xl border-none p-6 text-center transition-all", ach.unlocked ? "glass bg-yellow-50/50" : "bg-slate-100 opacity-50")}>
+                  <Card key={i} className={cn("rounded-3xl border-none p-6 text-center transition-all", ach.unlocked ? "glass bg-yellow-50/50 bedtime-mode:bg-yellow-900/10" : "bg-slate-100 bedtime-mode:bg-slate-800 opacity-50")}>
                     <div className="text-4xl mb-3">{ach.icon}</div>
                     <h3 className="font-bold">{ach.name}</h3>
                     <p className="text-xs mt-1">{ach.unlocked ? 'Unlocked!' : 'Locked'}</p>
@@ -517,6 +559,7 @@ export default function DashboardPage() {
                 input={currentInput!} 
                 onReset={() => setView('hub')}
                 existingStoryId={currentStoryId}
+                bedtimeMode={bedtimeMode}
               />
             </motion.div>
           )}
