@@ -10,14 +10,13 @@ import {
   Wand2, 
   Stars, 
   Zap, 
-  Edit3, 
   ChevronRight, 
   Languages,
   Moon,
   History,
   Info,
   Heart,
-  CloudRain
+  Dog
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,16 +33,11 @@ const schema = z.object({
   customStoryStyle: z.string().optional(),
   language: z.string().min(1, "Select a language"),
   traditionalTheme: z.string().optional(),
-  magicalPower: z.string().min(1, "What magic do they use?"),
-  customMagicalPower: z.string().optional(),
+  favoriteAnimal: z.string().min(1, "Choose a companion!"),
+  customFavoriteAnimal: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
-
-interface StoryFormProps {
-  onSubmit: (data: StoryInput) => void;
-  isLoading: boolean;
-}
 
 const CHARACTER_TYPES = [
   'Wizard', 'Explorer', 'Dinosaur', 'Space Pilot', 'Dragon', 'Talking Animal', 'Cloud Spirit', 'Other...'
@@ -57,13 +51,13 @@ const STORY_STYLES = [
   'Other...'
 ];
 
-const MAGICAL_POWERS = [
-  'Flying through Clouds',
-  'Talking to Animals',
-  'Glowing in the Dark',
-  'Super Speed',
-  'Making Flowers Bloom',
-  'Turning into a Bird',
+const FAVORITE_ANIMALS = [
+  'A Fluffy Puppy',
+  'A Wise Owl',
+  'A Friendly Dragon',
+  'A Tiny Kitten',
+  'A Brave Lion',
+  'A Magical Unicorn',
   'Other...'
 ];
 
@@ -79,6 +73,11 @@ const LANGUAGES = [
   'English', 'Hindi', 'Kannada', 'Tamil', 'Telugu'
 ];
 
+interface StoryFormProps {
+  onSubmit: (data: StoryInput) => void;
+  isLoading: boolean;
+}
+
 export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps) {
   const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -87,21 +86,21 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       storyStyle: 'Sleeping/Bedtime',
       language: 'English',
       traditionalTheme: 'None',
-      magicalPower: 'Flying through Clouds'
+      favoriteAnimal: 'A Fluffy Puppy'
     }
   });
 
   const charType = watch('characterType');
   const styleType = watch('storyStyle');
   const selectedTheme = watch('traditionalTheme');
-  const magPower = watch('magicalPower');
+  const favAnimal = watch('favoriteAnimal');
   const isAncientMode = !!selectedTheme && selectedTheme !== 'None';
 
   useEffect(() => {
     if (isAncientMode) {
       setValue('characterType', 'Hero');
       setValue('storyStyle', 'Classic Moral Story');
-      setValue('magicalPower', 'Ancient Wisdom');
+      setValue('favoriteAnimal', 'A Divine Companion');
     }
   }, [isAncientMode, setValue]);
 
@@ -112,14 +111,14 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       storyStyle: data.storyStyle === 'Other...' ? data.customStoryStyle || 'A unique story' : data.storyStyle,
       language: data.language,
       traditionalTheme: data.traditionalTheme === 'None' ? undefined : data.traditionalTheme,
-      magicalPower: data.magicalPower === 'Other...' ? data.customMagicalPower || 'Magic Dust' : data.magicalPower,
+      favoriteAnimal: data.favoriteAnimal === 'Other...' ? data.customFavoriteAnimal || 'A secret friend' : data.favoriteAnimal,
     };
     propOnSubmit(finalData);
   };
 
   const handleMagicSuggestion = () => {
     const randomChar = CHARACTER_TYPES[Math.floor(Math.random() * (CHARACTER_TYPES.length - 1))];
-    const randomPower = MAGICAL_POWERS[Math.floor(Math.random() * (MAGICAL_POWERS.length - 1))];
+    const randomAnimal = FAVORITE_ANIMALS[Math.floor(Math.random() * (FAVORITE_ANIMALS.length - 1))];
     const randomStyle = STORY_STYLES[Math.floor(Math.random() * (STORY_STYLES.length - 1))];
     
     reset({
@@ -128,7 +127,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       storyStyle: randomStyle,
       language: watch('language'),
       traditionalTheme: 'None',
-      magicalPower: randomPower,
+      favoriteAnimal: randomAnimal,
     });
   };
 
@@ -195,7 +194,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                 <div className="p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100 relative group transition-all hover:border-primary/30">
                   <Label className="text-2xl font-headline font-bold flex items-center gap-4 text-accent mb-4">
                     <Heart className="h-6 w-6 text-primary" />
-                    Whose heart beats at the center of this legend?
+                    Whose heart beats at the center of this tale?
                   </Label>
                   <Input 
                     {...register('characterName')}
@@ -229,20 +228,20 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
 
                       <div className="space-y-4">
                         <Label className="text-xl font-bold flex items-center gap-3">
-                          <CloudRain className="h-5 w-5 text-purple-500" />
-                          What special magic do they use?
+                          <Dog className="h-5 w-5 text-purple-500" />
+                          Who is their favorite animal friend?
                         </Label>
-                        <Select value={magPower} onValueChange={(v) => setValue('magicalPower', v)}>
+                        <Select value={favAnimal} onValueChange={(v) => setValue('favoriteAnimal', v)}>
                           <SelectTrigger className="h-14 rounded-2xl bg-white">
-                            <SelectValue placeholder="Select magical power" />
+                            <SelectValue placeholder="Select a companion" />
                           </SelectTrigger>
                           <SelectContent>
-                            {MAGICAL_POWERS.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                            {FAVORITE_ANIMALS.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}
                           </SelectContent>
                         </Select>
-                        {magPower === 'Other...' && (
+                        {favAnimal === 'Other...' && (
                           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
-                            <Input {...register('customMagicalPower')} placeholder="Shooting rainbows? Time travel?" className="mt-2" />
+                            <Input {...register('customFavoriteAnimal')} placeholder="A talking parrot? A giant panda?" className="mt-2" />
                           </motion.div>
                         )}
                       </div>
