@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -43,6 +42,8 @@ import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/a
 import { collection, query, orderBy, limit, doc, where, Timestamp } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { getStreakData, type StreakData } from '@/lib/streak';
+import { getXPData, getLevelInfo } from '@/lib/xp';
+import { XpLevelCard } from '@/components/XpLevelCard';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -79,6 +80,7 @@ export default function DashboardPage() {
   const [isLoadingStory, setIsLoadingStory] = useState(false);
   const [isNavOpen, setIsNavOpen] = useState(false);
   const [streakData, setStreakData] = useState<StreakData | null>(null);
+  const [xpData, setXpData] = useState({ totalXP: 0 });
   const [milestonePopup, setMilestonePopup] = useState<{ name: string; emoji: string; count: number } | null>(null);
 
   const userDocRef = useMemoFirebase(() => {
@@ -89,6 +91,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     setStreakData(getStreakData());
+    setXpData(getXPData());
   }, [view]);
 
   // Check for newly reached milestones (triggered from StoryBook via localStorage update)
@@ -96,6 +99,7 @@ export default function DashboardPage() {
     const handleStorageChange = () => {
       const data = getStreakData();
       setStreakData(data);
+      setXpData(getXPData());
       const m = MILESTONES[data.currentStreak as keyof typeof MILESTONES];
       if (m) {
         // We only show if it hasn't been shown in this session for this specific count
@@ -186,6 +190,8 @@ export default function DashboardPage() {
   };
 
   if (isUserLoading || !user) return null;
+
+  const userLevel = getLevelInfo(xpData.totalXP);
 
   const NavItems = () => (
     <>
@@ -283,7 +289,9 @@ export default function DashboardPage() {
             <motion.div key="hub" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto space-y-10">
               <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
-                  <h1 className="text-4xl font-headline font-bold">Welcome Back, {user.displayName?.split(' ')[0]}!</h1>
+                  <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
+                    Welcome Back, {user.displayName?.split(' ')[0]}! {userLevel.emoji}
+                  </h1>
                   <p className="text-muted-foreground font-medium">Which world will you explore today?</p>
                 </div>
                 <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 transition-transform hover:scale-105" onClick={() => setView('creator')}>
@@ -291,46 +299,35 @@ export default function DashboardPage() {
                 </Button>
               </header>
 
-              {/* Streak Card */}
-              <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30">
-                <CardContent className="p-8 flex items-center gap-8">
-                  <div className="bg-orange-100 p-6 rounded-[2.5rem] relative group">
-                    <Flame className={cn("h-16 w-16 text-orange-500", streakData?.currentStreak && streakData.currentStreak > 0 ? "animate-pulse" : "opacity-40")} />
-                    {streakData?.currentStreak && streakData.currentStreak > 0 && (
-                      <div className="absolute -top-2 -right-2 bg-accent text-white h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ring-4 ring-white">
-                        {streakData.currentStreak}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1">
-                    {streakData?.currentStreak && streakData.currentStreak > 0 ? (
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-[40px] font-bold text-slate-800 leading-none">{streakData.currentStreak}</span>
-                        <span className="text-xl font-bold text-muted-foreground">day streak!</span>
-                      </div>
-                    ) : (
-                      <h3 className="text-2xl font-headline font-bold text-slate-700">Start your streak today! 🌟</h3>
-                    )}
-                    <p className="text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p>
-                  </div>
-                  <div className="hidden md:flex flex-col gap-1 items-end">
-                    <div className="flex gap-1">
-                      {[1, 2, 3, 4, 5, 6, 7].map((d) => (
-                        <div 
-                          key={d} 
-                          className={cn(
-                            "h-3 w-3 rounded-full", 
-                            d <= (streakData?.currentStreak || 0) % 7 || (streakData?.currentStreak || 0) >= d 
-                              ? "bg-orange-400 shadow-[0_0_8px_rgba(251,146,60,0.5)]" 
-                              : "bg-slate-200"
-                          )} 
-                        />
-                      ))}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Streak Card */}
+                <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30">
+                  <CardContent className="p-8 flex items-center gap-8 h-full">
+                    <div className="bg-orange-100 p-6 rounded-[2.5rem] relative group">
+                      <Flame className={cn("h-16 w-16 text-orange-500", streakData?.currentStreak && streakData.currentStreak > 0 ? "animate-pulse" : "opacity-40")} />
+                      {streakData?.currentStreak && streakData.currentStreak > 0 && (
+                        <div className="absolute -top-2 -right-2 bg-accent text-white h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold ring-4 ring-white">
+                          {streakData.currentStreak}
+                        </div>
+                      )}
                     </div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Weekly Progress</span>
-                  </div>
-                </CardContent>
-              </Card>
+                    <div className="flex-1">
+                      {streakData?.currentStreak && streakData.currentStreak > 0 ? (
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-[40px] font-bold text-slate-800 leading-none">{streakData.currentStreak}</span>
+                          <span className="text-xl font-bold text-muted-foreground">day streak!</span>
+                        </div>
+                      ) : (
+                        <h3 className="text-2xl font-headline font-bold text-slate-700">Start your streak today! 🌟</h3>
+                      )}
+                      <p className="text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Level Card */}
+                <XpLevelCard />
+              </div>
 
               {/* Magical Suggestion "Ad" Banner */}
               <section className="relative overflow-hidden rounded-[3rem] bg-gradient-to-r from-primary to-accent p-10 text-white shadow-2xl">

@@ -1,7 +1,6 @@
-
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ChevronLeft, 
@@ -11,7 +10,8 @@ import {
   Save, 
   Home,
   Sparkles,
-  Calendar
+  Calendar,
+  X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -21,7 +21,9 @@ import { type StoryOutput, type StoryInput } from '@/ai/flows/ai-story-generatio
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { updateStreak } from '@/lib/streak';
+import { updateStreak, getStreakData } from '@/lib/streak';
+import { addXP, isNewMood, updateUsedMood, getLevelInfo } from '@/lib/xp';
+import { playLevelUpSound } from '@/lib/audio-utils';
 
 interface StoryBookProps {
   story: StoryOutput;
@@ -34,6 +36,10 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
   const [currentPage, setCurrentPage] = useState(0);
   const [isFlipping, setIsFlipping] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [xpToasts, setXpToasts] = useState<{ id: string; text: string }[]>([]);
+  const [showLevelUp, setShowLevelUp] = useState<{ emoji: string; name: string } | null>(null);
+  const xpGrantedRef = useRef(false);
+
   const { speak, stop, speaking, supported } = useSpeech();
   const { toast } = useToast();
   const { user } = useUser();
@@ -58,14 +64,60 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
     saveProgress();
   }, [currentPage, user, db, existingStoryId]);
 
-  // Handle streak update when reaching the last page
+  // Handle streak and XP update when reaching the last page
   useEffect(() => {
-    if (isLastPage) {
+    if (isLastPage && !xpGrantedRef.current) {
+      xpGrantedRef.current = true;
+      
+      // 1. Update Streak
       const { newStreak } = updateStreak();
-      // Dispatch storage event manually for same-window detection in Dashboard
+      
+      // 2. Calculate XP
+      const currentMood = input.storyStyle || 'None';
+      const moodIsNew = isNewMood(currentMood);
+      
+      let baseXP = 50;
+      let streakBonus = newStreak > 0 ? 20 : 0;
+      let moodBonus = moodIsNew ? 15 : 0;
+      
+      // 3. Persist XP and mood
+      updateUsedMood(currentMood);
+      const { leveledUp, newLevel } = addXP(baseXP + streakBonus + moodBonus);
+      
+      // 4. Trigger UI Events
       window.dispatchEvent(new Event('storage'));
+      window.dispatchEvent(new Event('xp-update'));
+
+      // 5. Build and show toasts
+      const toasts = [{ id: 'base', text: `+${baseXP} XP ✨` }];
+      if (streakBonus) toasts.push({ id: 'streak', text: `+${streakBonus} Streak Bonus 🔥` });
+      if (moodBonus) toasts.push({ id: 'mood', text: `+${moodBonus} New Mood Bonus 🌟` });
+
+      toasts.forEach((t, i) => {
+        setTimeout(() => {
+          setXpToasts(prev => [...prev, t]);
+          setTimeout(() => {
+            setXpToasts(prev => prev.filter(x => x.id !== t.id));
+          }, 2500);
+        }, i * 400);
+      });
+
+      // 6. Level Up Celebration
+      if (leveledUp) {
+        setTimeout(() => {
+          setShowLevelUp({ emoji: newLevel.emoji, name: newLevel.name });
+          playLevelUpSound();
+          if (typeof window !== 'undefined' && (window as any).confetti) {
+            (window as any).confetti({
+              particleCount: 200,
+              spread: 100,
+              origin: { y: 0.6 }
+            });
+          }
+        }, 1500);
+      }
     }
-  }, [isLastPage]);
+  }, [isLastPage, input.storyStyle]);
 
   const handleNext = () => {
     if (currentPage < story.chapters.length - 1) {
@@ -96,8 +148,6 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
       const storyId = existingStoryId || crypto.randomUUID();
       const storyRef = doc(db, 'users', user.uid, 'childProfiles', 'default', 'stories', storyId);
       
-      // Sanitizing input: Firestore does not allow 'undefined' values.
-      // We filter out any keys that have undefined values.
       const sanitizedInput = Object.fromEntries(
         Object.entries(input).filter(([_, value]) => value !== undefined)
       );
@@ -133,7 +183,49 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto py-8 px-4 space-y-8">
+    <div className="w-full max-w-5xl mx-auto py-8 px-4 space-y-8 relative">
+      {/* XP Toasts */}
+      <div className="fixed bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 z-[100] pointer-events-none">
+        <AnimatePresence>
+          {xpToasts.map(toast => (
+            <motion.div
+              key={toast.id}
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -20, opacity: 0 }}
+              className="bg-white/90 backdrop-blur-md px-6 py-3 rounded-full shadow-lg border border-primary/20 text-lg font-bold text-accent"
+            >
+              {toast.text}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+
+      {/* Level Up Popup */}
+      <AnimatePresence>
+        {showLevelUp && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
+            <motion.div 
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              className="bg-white rounded-[3rem] p-10 max-w-sm w-full text-center shadow-2xl relative overflow-hidden"
+            >
+              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-purple-400 via-primary to-purple-400" />
+              <h2 className="text-3xl font-headline font-bold text-accent mb-4">Level Up! 🎉</h2>
+              <div className="text-[80px] mb-6 leading-none">{showLevelUp.emoji}</div>
+              <p className="text-2xl font-bold text-primary mb-8">{showLevelUp.name}</p>
+              <Button 
+                onClick={() => setShowLevelUp(null)}
+                className="w-full rounded-full h-14 text-lg font-bold bg-accent hover:bg-accent/90"
+              >
+                Keep Reading!
+              </Button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       <div className="flex justify-between items-center">
         <Button variant="ghost" onClick={onReset} className="text-accent font-bold gap-2 rounded-full hover:bg-accent/10">
           <Home className="h-5 w-5" /> Hub
