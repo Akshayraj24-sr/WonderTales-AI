@@ -116,14 +116,16 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
   }, [isAncientMode, setValue]);
 
   const onFinalSubmit = (data: FormValues) => {
+    // Firestore does not support 'undefined' values.
+    // We explicitly set optional fields to empty strings or omit them if empty.
     const finalData: StoryInput = {
-      characterName: data.characterName || undefined,
+      characterName: data.characterName || '',
       characterType: data.characterType === 'Other...' ? data.customCharacterType || 'Adventurer' : data.characterType,
       storyStyle: data.storyStyle === 'Other...' ? data.customStoryStyle || 'A unique story' : data.storyStyle,
       language: data.language,
-      traditionalTheme: data.traditionalTheme === 'None' ? undefined : data.traditionalTheme,
+      traditionalTheme: data.traditionalTheme === 'None' ? '' : data.traditionalTheme || '',
       favoriteAnimal: data.favoriteAnimal === 'Other...' ? data.customFavoriteAnimal || 'A secret friend' : data.favoriteAnimal,
-      characterCount: data.characterCount,
+      characterCount: data.characterCount || '',
     };
     propOnSubmit(finalData);
   };

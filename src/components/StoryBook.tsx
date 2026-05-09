@@ -9,7 +9,6 @@ import {
   Volume2, 
   VolumeX, 
   Save, 
-  CheckCircle2, 
   Home,
   Sparkles,
   Calendar
@@ -21,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { type StoryOutput, type StoryInput } from '@/ai/flows/ai-story-generation-flow';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore } from '@/firebase';
-import { doc, collection, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { updateStreak } from '@/lib/streak';
 
 interface StoryBookProps {
@@ -40,7 +39,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
   const { user } = useUser();
   const db = useFirestore();
 
-  const isAncient = !!input.traditionalTheme && input.traditionalTheme !== 'None';
+  const isAncient = !!input.traditionalTheme && input.traditionalTheme !== 'None' && input.traditionalTheme !== '';
   const chapter = story.chapters[currentPage];
   const isLastPage = currentPage === story.chapters.length - 1;
 
@@ -62,7 +61,7 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
   // Handle streak update when reaching the last page
   useEffect(() => {
     if (isLastPage) {
-      const { newStreak, milestoneReached } = updateStreak();
+      const { newStreak } = updateStreak();
       // Dispatch storage event manually for same-window detection in Dashboard
       window.dispatchEvent(new Event('storage'));
     }
@@ -97,11 +96,17 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
       const storyId = existingStoryId || crypto.randomUUID();
       const storyRef = doc(db, 'users', user.uid, 'childProfiles', 'default', 'stories', storyId);
       
+      // Sanitizing input: Firestore does not allow 'undefined' values.
+      // We filter out any keys that have undefined values.
+      const sanitizedInput = Object.fromEntries(
+        Object.entries(input).filter(([_, value]) => value !== undefined)
+      );
+
       await setDoc(storyRef, {
         id: storyId,
         title: story.title,
         summary: story.summary,
-        input,
+        input: sanitizedInput,
         chapters: story.chapters,
         isCompleted: isLastPage,
         isAncient,
@@ -115,8 +120,13 @@ export function StoryBook({ story, input, onReset, existingStoryId }: StoryBookP
         title: "Tale Saved!",
         description: isAncient ? "The first part of your epic is safe in the library." : "Your magical adventure is saved.",
       });
-    } catch (e) {
-      console.error(e);
+    } catch (e: any) {
+      console.error('Save error:', e);
+      toast({
+        variant: "destructive",
+        title: "Uh oh! Something went wrong.",
+        description: e.message || "Could not save your tale.",
+      });
     } finally {
       setIsSaving(false);
     }
