@@ -19,7 +19,8 @@ import {
   Moon,
   Laugh,
   Crown,
-  BookOpen
+  BookOpen,
+  History
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,11 +32,12 @@ import type { StoryInput } from '@/ai/flows/ai-story-generation-flow';
 
 const schema = z.object({
   characterName: z.string().optional(),
-  characterType: z.string().min(1, "What kind of hero are they?"),
+  characterType: z.string().min(1, "What kind of explorer are they?"),
   customCharacterType: z.string().optional(),
   storyStyle: z.string().min(1, "What's the vibe?"),
   customStoryStyle: z.string().optional(),
   language: z.string().min(1, "Select a language"),
+  traditionalTheme: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -46,7 +48,7 @@ interface StoryFormProps {
 }
 
 const CHARACTER_TYPES = [
-  'Wizard', 'Dinosaur', 'Hero', 'Robot', 'Dragon', 'Explorer', 
+  'Wizard', 'Dinosaur', 'Adventurer', 'Robot', 'Dragon', 'Explorer', 
   'Space Pilot', 'Talking Cat', 'Pirate', 'Fairy', 'Panda Ninja', 
   'Tiny Superhero', 'Galactic Knight', 'Polka-dot Elephant', 'Other...'
 ];
@@ -58,6 +60,15 @@ const STORY_STYLES = [
   'Classic Moral Story', 
   'Modern Adventure', 
   'Other...'
+];
+
+const TRADITIONAL_THEMES = [
+  'None',
+  'Ramayana',
+  'Mahabharata',
+  'Krishna Tales',
+  'Kurukshetra Battle',
+  'Panchatantra Stories'
 ];
 
 const LANGUAGES = [
@@ -74,22 +85,25 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
   const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      characterType: 'Hero',
+      characterType: 'Adventurer',
       storyStyle: 'Sleeping/Bedtime',
-      language: 'English'
+      language: 'English',
+      traditionalTheme: 'None'
     }
   });
 
   const charType = watch('characterType');
   const styleType = watch('storyStyle');
   const selectedLanguage = watch('language');
+  const selectedTheme = watch('traditionalTheme');
 
   const onFinalSubmit = (data: FormValues) => {
     const finalData: StoryInput = {
       characterName: data.characterName || undefined,
-      characterType: data.characterType === 'Other...' ? data.customCharacterType || 'Hero' : data.characterType,
+      characterType: data.characterType === 'Other...' ? data.customCharacterType || 'Adventurer' : data.characterType,
       storyStyle: data.storyStyle === 'Other...' ? data.customStoryStyle || 'A unique story' : data.storyStyle,
       language: data.language,
+      traditionalTheme: data.traditionalTheme === 'None' ? undefined : data.traditionalTheme,
     };
     propOnSubmit(finalData);
   };
@@ -103,7 +117,8 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       characterName: name,
       characterType: type,
       storyStyle: style,
-      language: selectedLanguage
+      language: selectedLanguage,
+      traditionalTheme: 'None'
     });
   };
 
@@ -181,7 +196,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="bg-white p-3 rounded-2xl shadow-md">
                     <Edit3 className="h-6 w-6 text-primary" />
                   </div>
-                  What shall our brave hero be called?
+                  What shall our brave friend be called?
                   <span className="text-xs font-medium text-slate-400 font-body block md:inline md:ml-2">(Optional)</span>
                 </Label>
                 <div className="relative">
@@ -207,7 +222,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="bg-blue-100 p-2 rounded-xl">
                     <Stars className="h-5 w-5 text-blue-500" />
                   </div>
-                  Who is the hero of the story?
+                  Who is the explorer of the story?
                 </Label>
                 <div className="space-y-3">
                   <Select value={charType} onValueChange={(v) => setValue('characterType', v)}>
@@ -294,6 +309,25 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   </SelectContent>
                 </Select>
               </div>
+
+              <div className="space-y-4 group">
+                <Label className="text-xl font-bold flex items-center gap-3 text-slate-700 ml-1 transition-colors group-hover:text-orange-500">
+                  <div className="bg-orange-100 p-2 rounded-xl">
+                    <History className="h-5 w-5 text-orange-500" />
+                  </div>
+                  Ancient Epics & Legends (Optional)
+                </Label>
+                <Select value={selectedTheme} onValueChange={(v) => setValue('traditionalTheme', v)}>
+                  <SelectTrigger className="text-lg h-16 rounded-3xl bg-slate-50 border-slate-200 px-7 shadow-sm hover:bg-white">
+                    <SelectValue placeholder="Choose a traditional theme" />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-[2rem] p-2">
+                    {TRADITIONAL_THEMES.map(theme => (
+                      <SelectItem key={theme} value={theme} className="text-lg py-3 rounded-xl">{theme}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             <div className="pt-8 space-y-4">
@@ -315,7 +349,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
               </Button>
               
               <p className="text-center text-muted-foreground font-semibold mt-8 flex items-center justify-center gap-2">
-                <Lightbulb className="h-4 w-4 text-primary animate-pulse" /> Each story is uniquely spun for your hero!
+                <Lightbulb className="h-4 w-4 text-primary animate-pulse" /> Each story is uniquely spun for your brave friend!
               </p>
             </div>
           </form>
