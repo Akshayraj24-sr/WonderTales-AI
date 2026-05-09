@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -15,7 +14,8 @@ import {
   X,
   Moon,
   Star,
-  Heart
+  Heart,
+  Brain
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -28,6 +28,7 @@ import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { updateStreak, getStreakData } from '@/lib/streak';
 import { addXP, isNewMood, updateUsedMood, getLevelInfo } from '@/lib/xp';
 import { playLevelUpSound } from '@/lib/audio-utils';
+import { StoryQuiz } from './StoryQuiz';
 
 interface StoryBookProps {
   story: StoryOutput;
@@ -45,6 +46,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   const [showLevelUp, setShowLevelUp] = useState<{ emoji: string; name: string } | null>(null);
   const [showBedtimeFinish, setShowBedtimeFinish] = useState(false);
   const [rating, setRating] = useState<number>(0);
+  const [quizPhase, setQuizPhase] = useState(false);
   const xpGrantedRef = useRef(false);
 
   const { speak, stop, speaking, supported } = useSpeech();
@@ -181,6 +183,28 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     }
   };
 
+  const handleStartQuiz = () => {
+    setQuizPhase(true);
+  };
+
+  const handleQuizComplete = (score: number, xp: number) => {
+    setQuizPhase(false);
+    toast({
+      title: score === 3 ? "Perfect Quiz Score!" : "Quiz Complete!",
+      description: `You earned +${xp} XP bonus!`,
+    });
+    setXpToasts(prev => [...prev, { id: `quiz-${Date.now()}`, text: `+${xp} Quiz Bonus 🧠` }]);
+    if (score === 3 && typeof window !== 'undefined' && (window as any).confetti) {
+      (window as any).confetti({
+        particleCount: 150,
+        spread: 70,
+        origin: { y: 0.6 }
+      });
+    }
+  };
+
+  const fullStoryText = story.chapters.map(c => c.story_text).join(' ');
+
   return (
     <div className="w-full max-w-5xl mx-auto py-8 px-4 space-y-8 relative">
       <AnimatePresence>
@@ -236,80 +260,93 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
 
       <div className="relative">
         <AnimatePresence mode="wait">
-          <motion.div key={currentPage} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.4 }} className="w-full">
-            <Card className="storybook-page min-h-[550px] shadow-2xl rounded-[3.5rem] p-8 md:p-14 flex flex-col md:flex-row gap-10 border-8 border-white bedtime-mode:border-slate-800">
-              <div className="w-full md:w-1/2 flex flex-col items-center justify-center bg-slate-50 bedtime-mode:bg-slate-800/50 rounded-[2.5rem] p-8">
-                <div className="text-[10rem] mb-4 animate-float">{chapter.emoji_illustration}</div>
-                <div className="mt-4 text-center">
-                  <span className="text-xs font-bold text-primary uppercase tracking-widest">Chapter {chapter.chapter_number}</span>
-                  <h2 className="text-2xl font-headline font-bold text-accent mt-1">{chapter.chapter_title}</h2>
+          {quizPhase ? (
+            <motion.div key="quiz" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
+              <StoryQuiz fullStoryText={fullStoryText} onComplete={handleQuizComplete} />
+            </motion.div>
+          ) : (
+            <motion.div key={currentPage} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.4 }} className="w-full">
+              <Card className="storybook-page min-h-[550px] shadow-2xl rounded-[3.5rem] p-8 md:p-14 flex flex-col md:flex-row gap-10 border-8 border-white bedtime-mode:border-slate-800">
+                <div className="w-full md:w-1/2 flex flex-col items-center justify-center bg-slate-50 bedtime-mode:bg-slate-800/50 rounded-[2.5rem] p-8">
+                  <div className="text-[10rem] mb-4 animate-float">{chapter.emoji_illustration}</div>
+                  <div className="mt-4 text-center">
+                    <span className="text-xs font-bold text-primary uppercase tracking-widest">Chapter {chapter.chapter_number}</span>
+                    <h2 className="text-2xl font-headline font-bold text-accent mt-1">{chapter.chapter_title}</h2>
+                  </div>
                 </div>
-              </div>
 
-              <div className="w-full md:w-1/2 flex flex-col justify-between py-4">
-                <div className="space-y-8">
-                  <p className="text-2xl md:text-3xl leading-relaxed font-body font-medium text-slate-800 bedtime-mode:text-slate-200">
-                    {chapter.story_text}
-                  </p>
-                  
-                  {isLastPage && (
-                    <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="p-8 bg-primary/10 bedtime-mode:bg-slate-800 rounded-[2rem] text-center border-2 border-primary/20 space-y-6">
-                      <div className="space-y-2">
-                        <Sparkles className="h-8 w-8 text-yellow-500 mx-auto" />
-                        <h3 className="text-3xl font-headline font-bold text-accent">The End 🌟</h3>
-                        <p className="text-muted-foreground font-medium">Did you enjoy this tale?</p>
-                      </div>
+                <div className="w-full md:w-1/2 flex flex-col justify-between py-4">
+                  <div className="space-y-8">
+                    <p className="text-2xl md:text-3xl leading-relaxed font-body font-medium text-slate-800 bedtime-mode:text-slate-200">
+                      {chapter.story_text}
+                    </p>
+                    
+                    {isLastPage && (
+                      <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="p-8 bg-primary/10 bedtime-mode:bg-slate-800 rounded-[2rem] text-center border-2 border-primary/20 space-y-6">
+                        <div className="space-y-2">
+                          <Sparkles className="h-8 w-8 text-yellow-500 mx-auto" />
+                          <h3 className="text-3xl font-headline font-bold text-accent">The End 🌟</h3>
+                          <p className="text-muted-foreground font-medium">Ready for a challenge?</p>
+                        </div>
 
-                      <div className="flex justify-center gap-2">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            onClick={() => {
-                              setRating(star);
-                              handleManualSave(star);
-                            }}
-                            className="transition-transform active:scale-90 hover:scale-110"
-                          >
-                            <Star className={cn("h-10 w-10 transition-colors", star <= rating ? "text-yellow-400 fill-yellow-400" : "text-slate-300")} />
-                          </button>
+                        <div className="flex flex-col gap-3">
+                          <Button onClick={handleStartQuiz} className="w-full rounded-full bg-accent font-bold h-14 text-lg gap-2 shadow-lg">
+                            <Brain className="h-6 w-6" /> Take Story Quiz!
+                          </Button>
+                          
+                          <div className="pt-4 border-t border-primary/10 space-y-4">
+                            <p className="text-sm font-bold text-muted-foreground uppercase">Rate this adventure</p>
+                            <div className="flex justify-center gap-2">
+                              {[1, 2, 3, 4, 5].map((star) => (
+                                <button
+                                  key={star}
+                                  onClick={() => {
+                                    setRating(star);
+                                    handleManualSave(star);
+                                  }}
+                                  className="transition-transform active:scale-90 hover:scale-110"
+                                >
+                                  <Star className={cn("h-8 w-8 transition-colors", star <= rating ? "text-yellow-400 fill-yellow-400" : "text-slate-300")} />
+                                </button>
+                              ))}
+                            </div>
+                            <Button variant="ghost" onClick={handleFinish} className="font-bold underline text-muted-foreground">Return to Dashboard</Button>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </div>
+
+                  {!isLastPage && (
+                    <div className="mt-8 flex justify-between items-center text-muted-foreground font-bold italic">
+                      <span>Adventure Progress</span>
+                      <div className="flex gap-2">
+                        {story.chapters.map((_, i) => (
+                          <div key={i} className={cn("h-2 w-6 rounded-full", i <= currentPage ? "bg-accent" : "bg-slate-200 bedtime-mode:bg-slate-700")} />
                         ))}
                       </div>
-
-                      <div className="flex flex-col gap-3">
-                        <Button onClick={() => handleManualSave()} className="w-full rounded-full bg-accent font-bold h-12 gap-2">
-                          <Heart className="h-4 w-4 fill-white" /> Save to My Library
-                        </Button>
-                        <Button variant="ghost" onClick={handleFinish} className="font-bold underline text-muted-foreground">Return to Dashboard</Button>
-                      </div>
-                    </motion.div>
+                    </div>
                   )}
                 </div>
-
-                {!isLastPage && (
-                  <div className="mt-8 flex justify-between items-center text-muted-foreground font-bold italic">
-                    <span>Adventure Progress</span>
-                    <div className="flex gap-2">
-                      {story.chapters.map((_, i) => (
-                        <div key={i} className={cn("h-2 w-6 rounded-full", i <= currentPage ? "bg-accent" : "bg-slate-200 bedtime-mode:bg-slate-700")} />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </Card>
-          </motion.div>
+              </Card>
+            </motion.div>
+          )}
         </AnimatePresence>
 
-        <div className="absolute top-1/2 -translate-y-1/2 -left-4 md:-left-12">
-          <Button variant="secondary" size="icon" onClick={handlePrev} disabled={currentPage === 0 || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800">
-            <ChevronLeft className="h-8 w-8" />
-          </Button>
-        </div>
-        <div className="absolute top-1/2 -translate-y-1/2 -right-4 md:-right-12">
-          <Button variant="secondary" size="icon" onClick={handleNext} disabled={isLastPage || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800">
-            <ChevronRight className="h-8 w-8" />
-          </Button>
-        </div>
+        {!quizPhase && (
+          <>
+            <div className="absolute top-1/2 -translate-y-1/2 -left-4 md:-left-12">
+              <Button variant="secondary" size="icon" onClick={handlePrev} disabled={currentPage === 0 || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800">
+                <ChevronLeft className="h-8 w-8" />
+              </Button>
+            </div>
+            <div className="absolute top-1/2 -translate-y-1/2 -right-4 md:-right-12">
+              <Button variant="secondary" size="icon" onClick={handleNext} disabled={isLastPage || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800">
+                <ChevronRight className="h-8 w-8" />
+              </Button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

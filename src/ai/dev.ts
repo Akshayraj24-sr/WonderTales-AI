@@ -2,3 +2,4 @@ import { config } from 'dotenv';
 config();
 
 import '@/ai/flows/ai-story-generation-flow.ts';
+import '@/ai/flows/ai-story-quiz-flow.ts';
