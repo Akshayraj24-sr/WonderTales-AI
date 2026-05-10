@@ -1,8 +1,7 @@
-
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -17,7 +16,9 @@ import {
   Star,
   Heart,
   Brain,
-  Clock
+  Clock,
+  ArrowLeft,
+  ArrowRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -31,6 +32,7 @@ import { updateStreak, getStreakData } from '@/lib/streak';
 import { addXP, isNewMood, updateUsedMood, getLevelInfo } from '@/lib/xp';
 import { playLevelUpSound } from '@/lib/audio-utils';
 import { StoryQuiz } from './StoryQuiz';
+import { haptic } from '@/lib/haptics';
 
 interface StoryBookProps {
   story: StoryOutput;
@@ -50,6 +52,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   const [rating, setRating] = useState<number>(0);
   const [quizPhase, setQuizPhase] = useState(false);
   const [textSize, setTextSize] = useState<'small' | 'medium' | 'large'>('medium');
+  const [showHints, setShowHints] = useState(true);
   const xpGrantedRef = useRef(false);
 
   const { speak, stop, speaking, supported } = useSpeech();
@@ -65,6 +68,9 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
         if (parsed.textSize) setTextSize(parsed.textSize);
       } catch (e) {}
     }
+
+    const hintTimer = setTimeout(() => setShowHints(false), 3000);
+    return () => clearTimeout(hintTimer);
   }, []);
 
   const isAncient = !!input.traditionalTheme && input.traditionalTheme !== 'None' && input.traditionalTheme !== '';
@@ -74,6 +80,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   useEffect(() => {
     if (isLastPage && !xpGrantedRef.current) {
       xpGrantedRef.current = true;
+      haptic.completion();
       const { newStreak } = updateStreak();
       const currentMood = input.storyStyle || 'None';
       const moodIsNew = isNewMood(currentMood);
@@ -103,6 +110,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
 
       if (leveledUp) {
         setTimeout(() => {
+          haptic.success();
           setShowLevelUp({ emoji: newLevel.emoji, name: newLevel.name });
           playLevelUpSound();
           if (typeof window !== 'undefined' && (window as any).confetti) {
@@ -117,25 +125,23 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     }
   }, [isLastPage, input.storyStyle]);
 
-  const createSparkles = (e: React.MouseEvent) => {
-    const target = e.currentTarget as HTMLElement;
-    const rect = target.getBoundingClientRect();
-    
+  const createSparkles = (x: number, y: number) => {
     for (let i = 0; i < 3; i++) {
       const sparkle = document.createElement('span');
       sparkle.className = 'sparkle-particle text-lg';
       sparkle.innerText = '⭐';
-      sparkle.style.left = `${rect.left + rect.width / 2 + (Math.random() - 0.5) * 20}px`;
-      sparkle.style.top = `${rect.top}px`;
+      sparkle.style.left = `${x + (Math.random() - 0.5) * 40}px`;
+      sparkle.style.top = `${y}px`;
       document.body.appendChild(sparkle);
       
       setTimeout(() => sparkle.remove(), 600);
     }
   };
 
-  const handleNext = (e: React.MouseEvent) => {
+  const handleNext = (e?: React.MouseEvent) => {
     if (currentPage < story.chapters.length - 1) {
-      createSparkles(e);
+      if (e) createSparkles(e.clientX, e.clientY);
+      haptic.tap();
       setIsFlipping(true);
       setTimeout(() => {
         setCurrentPage(p => p + 1);
@@ -145,9 +151,10 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     }
   };
 
-  const handlePrev = (e: React.MouseEvent) => {
+  const handlePrev = (e?: React.MouseEvent) => {
     if (currentPage > 0) {
-      createSparkles(e);
+      if (e) createSparkles(e.clientX, e.clientY);
+      haptic.tap();
       setIsFlipping(true);
       setTimeout(() => {
         setCurrentPage(p => p - 1);
@@ -157,9 +164,21 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     }
   };
 
+  const handleDragEnd = (event: any, info: any) => {
+    const threshold = 50;
+    const velocity = Math.abs(info.velocity.x);
+    
+    if (info.offset.x < -threshold && velocity > 0.3) {
+      handleNext();
+    } else if (info.offset.x > threshold && velocity > 0.3) {
+      handlePrev();
+    }
+  };
+
   const handleManualSave = async (userRating?: number) => {
     if (!user || !db) return;
     setIsSaving(true);
+    haptic.tap();
     try {
       const storyId = existingStoryId || crypto.randomUUID();
       const storyRef = doc(db, 'users', user.uid, 'childProfiles', 'default', 'stories', storyId);
@@ -199,6 +218,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   };
 
   const handleFinish = () => {
+    haptic.tap();
     if (bedtimeMode) {
       setShowBedtimeFinish(true);
     } else {
@@ -207,6 +227,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   };
 
   const handleSpeak = () => {
+    haptic.tap();
     if (speaking) {
       stop();
     } else {
@@ -215,6 +236,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   };
 
   const handleStartQuiz = () => {
+    haptic.tap();
     setQuizPhase(true);
   };
 
@@ -225,12 +247,15 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
       description: `You earned +${xp} XP bonus!`,
     });
     setXpToasts(prev => [...prev, { id: `quiz-${Date.now()}`, text: `+${xp} Quiz Bonus 🧠` }]);
-    if (score === 3 && typeof window !== 'undefined' && (window as any).confetti) {
-      (window as any).confetti({
-        particleCount: 150,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
+    if (score === 3) {
+      haptic.success();
+      if (typeof window !== 'undefined' && (window as any).confetti) {
+        (window as any).confetti({
+          particleCount: 150,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      }
     }
   };
 
@@ -303,9 +328,20 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
               <StoryQuiz fullStoryText={fullStoryText} onComplete={handleQuizComplete} />
             </motion.div>
           ) : (
-            <motion.div key={currentPage} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.4 }} className="w-full">
-              <Card className="storybook-page min-h-[550px] shadow-2xl rounded-[3.5rem] p-8 md:p-14 flex flex-col lg:flex-row gap-10 border-8 border-white bedtime-mode:border-slate-800">
-                <div className="w-full lg:w-1/2 flex flex-col items-center justify-center bg-slate-50 bedtime-mode:bg-slate-800/50 rounded-[2.5rem] p-8 h-fit lg:h-auto">
+            <motion.div 
+              key={currentPage} 
+              initial={{ opacity: 0, x: isFlipping ? 50 : 20 }} 
+              animate={{ opacity: 1, x: 0 }} 
+              exit={{ opacity: 0, x: isFlipping ? -50 : -20 }} 
+              transition={{ duration: 0.4 }} 
+              className="w-full"
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.2}
+              onDragEnd={handleDragEnd}
+            >
+              <Card className="storybook-page min-h-[550px] shadow-2xl rounded-[3.5rem] p-8 md:p-14 flex flex-col lg:flex-row gap-10 border-8 border-white bedtime-mode:border-slate-800 select-none">
+                <div className="w-full lg:w-1/2 flex flex-col items-center justify-center bg-slate-50 bedtime-mode:bg-slate-800/50 rounded-[2.5rem] p-8 h-fit lg:h-auto pointer-events-none">
                   <div className="text-[8rem] lg:text-[10rem] mb-4 animate-float">{chapter.emoji_illustration}</div>
                   <div className="mt-4 text-center">
                     <span className="text-xs font-bold text-primary uppercase tracking-widest">Chapter {chapter.chapter_number}</span>
@@ -376,12 +412,37 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
 
         {!quizPhase && (
           <>
-            <div className="absolute top-1/2 -translate-y-1/2 -left-4 lg:-left-12">
+            <AnimatePresence>
+              {showHints && (
+                <>
+                  <motion.div 
+                    initial={{ opacity: 0, x: -20 }} 
+                    animate={{ opacity: 1, x: 0 }} 
+                    exit={{ opacity: 0 }}
+                    className="fixed left-4 top-1/2 -translate-y-1/2 z-50 text-accent/40 flex flex-col items-center gap-2"
+                  >
+                    <ArrowLeft className="h-10 w-10 animate-pulse" />
+                    <span className="text-[10px] font-bold uppercase tracking-widest">Swipe</span>
+                  </motion.div>
+                  <motion.div 
+                    initial={{ opacity: 0, x: 20 }} 
+                    animate={{ opacity: 1, x: 0 }} 
+                    exit={{ opacity: 0 }}
+                    className="fixed right-4 top-1/2 -translate-y-1/2 z-50 text-accent/40 flex flex-col items-center gap-2"
+                  >
+                    <ArrowRight className="h-10 w-10 animate-pulse" />
+                    <span className="text-[10px] font-bold uppercase tracking-widest">Swipe</span>
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
+
+            <div className="absolute top-1/2 -translate-y-1/2 -left-4 lg:-left-12 hidden md:block">
               <Button variant="secondary" size="icon" onClick={handlePrev} disabled={currentPage === 0 || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
                 <ChevronLeft className="h-8 w-8" />
               </Button>
             </div>
-            <div className="absolute top-1/2 -translate-y-1/2 -right-4 lg:-right-12">
+            <div className="absolute top-1/2 -translate-y-1/2 -right-4 lg:-right-12 hidden md:block">
               <Button variant="secondary" size="icon" onClick={handleNext} disabled={isLastPage || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
                 <ChevronRight className="h-8 w-8" />
               </Button>

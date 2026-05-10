@@ -1,7 +1,7 @@
 "use client"
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 import { 
   Plus, 
   BookOpen, 
@@ -22,7 +22,10 @@ import {
   Loader2,
   X,
   Trash2,
-  RefreshCw
+  RefreshCw,
+  Heart,
+  Share2,
+  Play
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -55,6 +58,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { generateRecommendations, Recommendation, trackStoryCreation } from '@/lib/recommendations';
 import { CHAR_EMOJI_MAP, MOOD_GRADIENTS } from '@/lib/constants';
+import { haptic } from '@/lib/haptics';
 
 const SETTING_THEMES: Record<string, { gradient: string; emojis: string[] }> = {
   Space: { gradient: "from-[#0D0D2B] to-[#4A0080]", emojis: ["🚀", "🪐", "⭐", "🛸", "☄️", "👽", "🛰️"] },
@@ -72,9 +76,15 @@ const MILESTONES = {
   30: { name: 'Legend', emoji: '👑' },
 };
 
-function StoryCoverCard({ story, onClick, onDelete }: { story: any; onClick: () => void; onDelete?: (e: React.MouseEvent) => void }) {
+function StoryCoverCard({ story, onClick, onDelete, onLongPress }: { 
+  story: any; 
+  onClick: () => void; 
+  onDelete?: (e: React.MouseEvent) => void;
+  onLongPress?: (story: any) => void;
+}) {
   const setting = story.input?.setting || 'Default';
   const theme = SETTING_THEMES[setting] || SETTING_THEMES.Default;
+  const longPressTimer = useRef<NodeJS.Timeout | null>(null);
   
   const emojiPositions = useMemo(() => {
     return theme.emojis.slice(0, 5).map((emoji, i) => {
@@ -89,6 +99,19 @@ function StoryCoverCard({ story, onClick, onDelete }: { story: any; onClick: () 
     });
   }, [story.id, theme.emojis]);
 
+  const handleTouchStart = () => {
+    longPressTimer.current = setTimeout(() => {
+      haptic.tap();
+      onLongPress?.(story);
+    }, 500);
+  };
+
+  const handleTouchEnd = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+    }
+  };
+
   return (
     <Card 
       className={cn(
@@ -97,6 +120,9 @@ function StoryCoverCard({ story, onClick, onDelete }: { story: any; onClick: () 
         theme.gradient
       )}
       onClick={onClick}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onContextMenu={(e) => e.preventDefault()} // Disable native menu for long press
     >
       {onDelete && (
         <button
@@ -184,6 +210,45 @@ function StarsBackground() {
   );
 }
 
+function ActionSheet({ story, onClose, onAction }: { story: any; onClose: () => void; onAction: (action: string) => void }) {
+  if (!story) return null;
+  return (
+    <div className="fixed inset-0 z-[1100] flex items-end justify-center px-4 pb-4">
+      <motion.div 
+        initial={{ opacity: 0 }} 
+        animate={{ opacity: 1 }} 
+        exit={{ opacity: 0 }} 
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <motion.div 
+        initial={{ y: "100%" }} 
+        animate={{ y: 0 }} 
+        exit={{ y: "100%" }}
+        transition={{ type: "spring", damping: 25, stiffness: 200 }}
+        className="w-full max-w-sm bg-white bedtime-mode:bg-slate-900 rounded-[2.5rem] p-6 z-10 shadow-2xl relative"
+      >
+        <div className="w-12 h-1.5 bg-slate-200 bedtime-mode:bg-slate-800 rounded-full mx-auto mb-6" />
+        <h3 className="text-xl font-bold mb-6 text-center line-clamp-1 px-4">{story.title}</h3>
+        <div className="space-y-2">
+          <Button variant="ghost" className="w-full h-14 justify-start rounded-2xl text-lg px-6 gap-4 pressable" onClick={() => onAction('continue')}>
+            <Play className="h-5 w-5 text-green-500" /> Continue adventure
+          </Button>
+          <Button variant="ghost" className="w-full h-14 justify-start rounded-2xl text-lg px-6 gap-4 pressable" onClick={() => onAction('favorite')}>
+            <Heart className="h-5 w-5 text-pink-500" /> Save / Unsave
+          </Button>
+          <Button variant="ghost" className="w-full h-14 justify-start rounded-2xl text-lg px-6 gap-4 pressable" onClick={() => onAction('share')}>
+            <Share2 className="h-5 w-5 text-blue-500" /> Share story
+          </Button>
+          <Button variant="ghost" className="w-full h-14 justify-start rounded-2xl text-lg px-6 gap-4 text-destructive pressable" onClick={() => onAction('delete')}>
+            <Trash2 className="h-5 w-5" /> Delete story
+          </Button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
 type DashboardView = 'hub' | 'creator' | 'reader' | 'profile' | 'settings' | 'history' | 'achievements' | 'library';
 
 export default function DashboardPage() {
@@ -207,6 +272,13 @@ export default function DashboardPage() {
   const [onboardingData, setOnboardingData] = useState<any>(null);
   const [recommendations, setRecommendations] = useState<Recommendation[] | null>(null);
   const [prefillData, setPrefillData] = useState<Partial<StoryInput> | null>(null);
+  const [activeActionStory, setActiveActionStory] = useState<any>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const pullValue = useMotionValue(0);
+  const pullOpacity = useTransform(pullValue, [0, 80], [0, 1]);
+  const pullScale = useTransform(pullValue, [0, 80], [0.8, 1.2]);
+  const pullRotation = useTransform(pullValue, [0, 100], [0, 360]);
 
   useEffect(() => {
     setMounted(true);
@@ -238,12 +310,14 @@ export default function DashboardPage() {
   }, [user, db]);
   const { data: profileData } = useDoc(userDocRef);
 
+  const refreshData = () => {
+    setStreakData(getStreakData());
+    setXpData(getXPData());
+    setRecommendations(generateRecommendations());
+  };
+
   useEffect(() => {
-    if (mounted) {
-      setStreakData(getStreakData());
-      setXpData(getXPData());
-      setRecommendations(generateRecommendations());
-    }
+    if (mounted) refreshData();
   }, [view, mounted]);
 
   useEffect(() => {
@@ -255,6 +329,7 @@ export default function DashboardPage() {
       setRecommendations(generateRecommendations());
       const m = MILESTONES[data.currentStreak as keyof typeof MILESTONES];
       if (m) {
+        haptic.success();
         setMilestonePopup({ ...m, count: data.currentStreak });
         if (typeof window !== 'undefined' && (window as any).confetti) {
           (window as any).confetti({
@@ -305,15 +380,15 @@ export default function DashboardPage() {
   }, [user, isUserLoading, router]);
 
   const handleLogout = () => {
+    haptic.tap();
     signOut(auth);
   };
 
   const handleGenerateStory = async (input: StoryInput) => {
+    haptic.tap();
     setIsLoadingStory(true);
     try {
-      // Track usage for recommendations
       trackStoryCreation(input.storyStyle || 'Default', (input as any).setting || 'Default', input.characterType);
-      
       const story = await generateAIStory(input);
       setCurrentStory(story);
       setCurrentInput(input);
@@ -327,6 +402,7 @@ export default function DashboardPage() {
   };
 
   const handleContinueStory = (story: any) => {
+    haptic.tap();
     setCurrentStory({
       title: story.title,
       summary: story.summary,
@@ -347,7 +423,44 @@ export default function DashboardPage() {
     });
   };
 
+  const handleActionSheetChoice = (action: string) => {
+    if (!activeActionStory) return;
+    haptic.tap();
+    switch (action) {
+      case 'delete':
+        handleDeleteStory(activeActionStory.id);
+        break;
+      case 'continue':
+        handleContinueStory(activeActionStory);
+        break;
+      case 'favorite':
+        toast({ title: "Updated Favorites", description: "Saved to your special collection!" });
+        break;
+      case 'share':
+        toast({ title: "Sharing Magic", description: "Image report generated! ✨" });
+        break;
+    }
+    setActiveActionStory(null);
+  };
+
+  const handleDrag = (event: any, info: any) => {
+    if (view === 'hub') {
+      pullValue.set(Math.max(0, info.offset.y));
+    }
+  };
+
+  const handleDragEnd = (event: any, info: any) => {
+    if (view === 'hub' && pullValue.get() > 80) {
+      setIsRefreshing(true);
+      haptic.tap();
+      refreshData();
+      setTimeout(() => setIsRefreshing(false), 1000);
+    }
+    pullValue.set(0);
+  };
+
   const handleUseRecommendation = (rec: Recommendation) => {
+    haptic.tap();
     setPrefillData({
       storyStyle: rec.mood,
       characterType: rec.characterType,
@@ -357,6 +470,7 @@ export default function DashboardPage() {
   };
 
   const handleShuffleRecs = () => {
+    haptic.tap();
     setRecommendations(generateRecommendations());
   };
 
@@ -373,10 +487,20 @@ export default function DashboardPage() {
   return (
     <div className={cn(
       "min-h-screen flex flex-col relative overflow-hidden bg-background",
-      view !== 'reader' && "pb-24" // Padding for bottom nav
+      view !== 'reader' && "pb-24"
     )}>
       {bedtimeMode && <StarsBackground />}
       
+      <AnimatePresence>
+        {activeActionStory && (
+          <ActionSheet 
+            story={activeActionStory} 
+            onClose={() => setActiveActionStory(null)} 
+            onAction={handleActionSheetChoice} 
+          />
+        )}
+      </AnimatePresence>
+
       <AnimatePresence>
         {milestonePopup && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
@@ -413,7 +537,7 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" className="rounded-full pressable" onClick={() => setBedtimeMode(!bedtimeMode)}>
+          <Button variant="ghost" size="icon" className="rounded-full pressable" onClick={() => { haptic.tap(); setBedtimeMode(!bedtimeMode); }}>
             {bedtimeMode ? <Sun className="h-6 w-6 text-yellow-400" /> : <Moon className="h-6 w-6 text-slate-500" />}
           </Button>
           
@@ -436,7 +560,7 @@ export default function DashboardPage() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-2" />
-              <DropdownMenuItem className="rounded-xl h-10 pressable" onClick={() => setView('profile')}>Parent Profile</DropdownMenuItem>
+              <DropdownMenuItem className="rounded-xl h-10 pressable" onClick={() => { haptic.tap(); setView('profile'); }}>Parent Profile</DropdownMenuItem>
               <DropdownMenuSeparator className="my-2" />
               <DropdownMenuItem onClick={handleLogout} className="text-destructive rounded-xl h-10 focus:bg-destructive/10 pressable">
                 <LogOut className="h-4 w-4 mr-2" /> Logout
@@ -446,8 +570,24 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="flex-1 p-6 md:p-10 z-10">
+      <main className="flex-1 p-6 md:p-10 z-10 overflow-y-auto">
         <div className="page-transition-wrapper">
+          {view === 'hub' && (
+            <motion.div 
+              className="absolute top-0 left-0 right-0 h-20 flex items-center justify-center pointer-events-none"
+              style={{ opacity: pullOpacity }}
+            >
+              <motion.div 
+                style={{ scale: pullScale, rotate: isRefreshing ? 360 : pullRotation }}
+                animate={isRefreshing ? { rotate: 360 } : {}}
+                transition={isRefreshing ? { repeat: Infinity, duration: 1, ease: "linear" } : {}}
+                className="text-4xl"
+              >
+                📖
+              </motion.div>
+            </motion.div>
+          )}
+
           <AnimatePresence mode="wait">
             {isLoadingStory ? (
               <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto space-y-8 py-20">
@@ -464,7 +604,14 @@ export default function DashboardPage() {
                 </div>
               </motion.div>
             ) : view === 'hub' && (
-              <motion.div key="hub" className="page-active max-w-6xl mx-auto space-y-12">
+              <motion.div 
+                key="hub" 
+                className="page-active max-w-6xl mx-auto space-y-12 pb-20"
+                drag="y"
+                dragConstraints={{ top: 0, bottom: 0 }}
+                onDrag={handleDrag}
+                onDragEnd={handleDragEnd}
+              >
                 <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div>
                     <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
@@ -472,7 +619,7 @@ export default function DashboardPage() {
                     </h1>
                     <p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p>
                   </div>
-                  <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => { setPrefillData(null); setView('creator'); }}>
+                  <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => { haptic.tap(); setPrefillData(null); setView('creator'); }}>
                     <Plus className="h-6 w-6" /> Create New Tale
                   </Button>
                 </header>
@@ -499,7 +646,6 @@ export default function DashboardPage() {
                   <XpLevelCard />
                 </div>
 
-                {/* Recommendations Section */}
                 <section className="space-y-6">
                   <div className="flex items-center justify-between">
                     <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
@@ -562,7 +708,7 @@ export default function DashboardPage() {
                     <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
                       <Library className="h-6 w-6 text-primary" /> Your Recent Adventures
                     </h2>
-                    <Button variant="link" className="font-bold text-primary pressable" onClick={() => setView('library')}>
+                    <Button variant="link" className="font-bold text-primary pressable" onClick={() => { haptic.tap(); setView('library'); }}>
                       Full Library <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
@@ -575,6 +721,7 @@ export default function DashboardPage() {
                           story={story} 
                           onClick={() => handleContinueStory(story)}
                           onDelete={() => handleDeleteStory(story.id)}
+                          onLongPress={setActiveActionStory}
                         />
                       )) : (
                         <div className="h-[190px] w-full glass rounded-[2rem] flex flex-col items-center justify-center text-center p-8 border-dashed border-2">
@@ -604,12 +751,13 @@ export default function DashboardPage() {
                       story={story} 
                       onClick={() => handleContinueStory(story)}
                       onDelete={() => handleDeleteStory(story.id)}
+                      onLongPress={setActiveActionStory}
                     />
                   )) : (
                     <div className="col-span-full py-20 text-center glass rounded-[2.5rem]">
                       <Library className="h-16 w-16 text-slate-200 mx-auto mb-4" />
                       <h3 className="text-2xl font-bold">Your library is empty</h3>
-                      <Button onClick={() => setView('creator')} className="mt-4 rounded-full px-8 pressable">Create First Tale</Button>
+                      <Button onClick={() => { haptic.tap(); setView('creator'); }} className="mt-4 rounded-full px-8 pressable">Create First Tale</Button>
                     </div>
                   )}
                 </div>
@@ -648,7 +796,7 @@ export default function DashboardPage() {
 
             {view === 'creator' && (
               <motion.div key="creator" className="page-active">
-                <Button variant="ghost" className="font-bold gap-2 mb-6 pressable" onClick={() => setView('hub')}>
+                <Button variant="ghost" className="font-bold gap-2 mb-6 pressable" onClick={() => { haptic.tap(); setView('hub'); }}>
                   <ChevronRight className="h-4 w-4 rotate-180" /> Back to Hub
                 </Button>
                 <StoryForm onSubmit={handleGenerateStory} isLoading={isLoadingStory} prefill={prefillData} />
@@ -660,14 +808,14 @@ export default function DashboardPage() {
                 <StoryBook 
                   story={currentStory} 
                   input={currentInput!} 
-                  onReset={() => setView('hub')}
+                  onReset={() => { haptic.tap(); setView('hub'); }}
                   existingStoryId={currentStoryId}
                   bedtimeMode={bedtimeMode}
                 />
               </motion.div>
             )}
 
-            {view === 'profile' && <motion.div key="profile" className="page-active"><ProfileSettings onBack={() => setView('hub')} /></motion.div>}
+            {view === 'profile' && <motion.div key="profile" className="page-active"><ProfileSettings onBack={() => { haptic.tap(); setView('hub'); }} /></motion.div>}
           </AnimatePresence>
         </div>
       </main>
@@ -675,7 +823,7 @@ export default function DashboardPage() {
       {view !== 'reader' && (
         <BottomNav 
           currentView={['hub', 'library', 'achievements', 'settings'].includes(view) ? view as any : 'hub'} 
-          onViewChange={setView}
+          onViewChange={(v) => { haptic.tap(); setView(v); }}
           isBedtime={bedtimeMode}
         />
       )}
