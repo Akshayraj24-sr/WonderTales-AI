@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -72,10 +71,10 @@ export default function LandingPage() {
         </div>
         <div className="flex gap-4">
           <Link href="/login">
-            <Button variant="ghost" className="font-bold text-lg rounded-full px-8">Login</Button>
+            <Button variant="ghost" className="font-bold text-lg rounded-full px-8 pressable">Login</Button>
           </Link>
           <Link href="/signup">
-            <Button className="font-bold text-lg rounded-full px-8 bg-accent hover:bg-accent/90 shadow-lg">Get Started</Button>
+            <Button className="font-bold text-lg rounded-full px-8 bg-accent hover:bg-accent/90 shadow-lg pressable">Get Started</Button>
           </Link>
         </div>
       </nav>
@@ -99,7 +98,7 @@ export default function LandingPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-6 justify-center items-center">
             <Link href="/signup">
-              <Button size="lg" className="h-16 px-12 text-xl font-bold rounded-full bg-accent hover:bg-accent/90 shadow-2xl scale-105 transition-transform hover:scale-110">
+              <Button size="lg" className="h-16 px-12 text-xl font-bold rounded-full bg-accent hover:bg-accent/90 shadow-2xl scale-105 transition-transform hover:scale-110 pressable">
                 Create a Magical Story
               </Button>
             </Link>
@@ -142,8 +141,8 @@ export default function LandingPage() {
 function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (
     <motion.div 
-      whileHover={{ y: -10 }}
-      className="glass p-8 rounded-[2.5rem] text-left hover:shadow-xl transition-all"
+      whileHover={{ y: -4 }}
+      className="glass p-8 rounded-[2.5rem] text-left hover:shadow-xl transition-all card-hover pressable"
     >
       <div className="bg-white w-16 h-16 rounded-2xl flex items-center justify-center shadow-md mb-6">
         {icon}

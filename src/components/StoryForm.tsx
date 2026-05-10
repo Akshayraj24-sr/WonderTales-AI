@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useEffect } from 'react';
@@ -122,21 +121,21 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
         </CardHeader>
         
         <CardContent className="p-8 md:p-14 space-y-10">
-          <div className="flex justify-end"><Button type="button" variant="ghost" onClick={handleMagicSuggestion} className="h-12 rounded-full bg-primary/10 text-primary font-bold gap-2"><Wand2 className="h-5 w-5" /> Surprise Me!</Button></div>
+          <div className="flex justify-end"><Button type="button" variant="ghost" onClick={handleMagicSuggestion} className="h-12 rounded-full bg-primary/10 text-primary font-bold gap-2 pressable"><Wand2 className="h-5 w-5" /> Surprise Me!</Button></div>
 
           <form onSubmit={handleSubmit(onFinalSubmit)} className="space-y-10">
-            <div className="p-8 rounded-[2.5rem] bg-orange-50 border border-orange-100">
+            <div className="p-8 rounded-[2.5rem] bg-orange-50 border border-orange-100 card-hover">
               <Label className="text-2xl font-headline font-bold flex items-center gap-4 text-orange-600 mb-4"><History className="h-7 w-7" />Explore an Ancient Legend?</Label>
               <Select value={selectedTheme} onValueChange={(v) => setValue('traditionalTheme', v)}>
-                <SelectTrigger className="text-lg h-16 rounded-3xl bg-white border-orange-200 px-7"><SelectValue placeholder="Select a legend..." /></SelectTrigger>
+                <SelectTrigger className="text-lg h-16 rounded-3xl bg-white border-orange-200 px-7 focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Select a legend..." /></SelectTrigger>
                 <SelectContent>{TRADITIONAL_THEMES.map(theme => <SelectItem key={theme} value={theme} className="text-lg py-3">{theme}</SelectItem>)}</SelectContent>
               </Select>
             </div>
 
             <div className="space-y-10">
-              <div className="p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100">
+              <div className="p-8 rounded-[2.5rem] bg-slate-50 border border-slate-100 card-hover">
                 <Label className="text-2xl font-headline font-bold flex items-center gap-4 text-accent mb-4"><Heart className="h-6 w-6 text-primary" />Who is the hero?</Label>
-                <Input {...register('characterName')} placeholder="Name your brave friend (optional)..." className="text-2xl h-16 rounded-2xl bg-white border-primary/20 px-8" />
+                <Input {...register('characterName')} placeholder="Name your brave friend (optional)..." className="text-2xl h-16 rounded-2xl bg-white border-primary/20 px-8 focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all" />
               </div>
 
               {!isAncientMode && (
@@ -144,7 +143,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="space-y-4">
                     <Label className="text-xl font-bold flex items-center gap-3"><Map className="h-5 w-5 text-green-500" />Choose a Setting</Label>
                     <Select value={watch('setting')} onValueChange={(v) => setValue('setting', v)}>
-                      <SelectTrigger className="h-14 rounded-2xl bg-white"><SelectValue placeholder="Where to go?" /></SelectTrigger>
+                      <SelectTrigger className="h-14 rounded-2xl bg-white focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Where to go?" /></SelectTrigger>
                       <SelectContent>{SETTINGS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
@@ -152,7 +151,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="space-y-4">
                     <Label className="text-xl font-bold flex items-center gap-3"><Stars className="h-5 w-5 text-blue-500" />What type of hero?</Label>
                     <Select value={charType} onValueChange={(v) => setValue('characterType', v)}>
-                      <SelectTrigger className="h-14 rounded-2xl bg-white"><SelectValue placeholder="Hero type" /></SelectTrigger>
+                      <SelectTrigger className="h-14 rounded-2xl bg-white focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Hero type" /></SelectTrigger>
                       <SelectContent>{CHARACTER_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
@@ -163,7 +162,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                 <div className="space-y-4">
                   <Label className="text-xl font-bold flex items-center gap-3"><Languages className="h-5 w-5 text-indigo-500" />Language</Label>
                   <Select value={watch('language')} onValueChange={(v) => setValue('language', v)}>
-                    <SelectTrigger className="h-14 rounded-2xl bg-white"><SelectValue placeholder="Language" /></SelectTrigger>
+                    <SelectTrigger className="h-14 rounded-2xl bg-white focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Language" /></SelectTrigger>
                     <SelectContent>{LANGUAGES.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
@@ -172,7 +171,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
                   <div className="space-y-4">
                     <Label className="text-xl font-bold flex items-center gap-3"><Dog className="h-5 w-5 text-purple-500" />Companion</Label>
                     <Select value={favAnimal} onValueChange={(v) => setValue('favoriteAnimal', v)}>
-                      <SelectTrigger className="h-14 rounded-2xl bg-white"><SelectValue placeholder="Companion" /></SelectTrigger>
+                      <SelectTrigger className="h-14 rounded-2xl bg-white focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Companion" /></SelectTrigger>
                       <SelectContent>{FAVORITE_ANIMALS.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
@@ -180,7 +179,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
               </div>
             </div>
 
-            <Button type="submit" disabled={isLoading} className="w-full h-20 text-3xl font-headline font-bold rounded-[2rem] shadow-xl bg-accent hover:bg-accent/90">
+            <Button type="submit" disabled={isLoading} className="w-full h-20 text-3xl font-headline font-bold rounded-[2rem] shadow-xl bg-accent hover:bg-accent/90 pressable">
               {isLoading ? <span className="flex items-center gap-4"><Sparkles className="animate-spin h-8 w-8" /> Writing magic...</span> : <span className="flex items-center gap-2"><Zap className="h-8 w-8" /> Create My Tale <ChevronRight className="h-7 w-7" /></span>}
             </Button>
           </form>

@@ -104,8 +104,25 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     }
   }, [isLastPage, input.storyStyle]);
 
-  const handleNext = () => {
+  const createSparkles = (e: React.MouseEvent) => {
+    const target = e.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+    
+    for (let i = 0; i < 3; i++) {
+      const sparkle = document.createElement('span');
+      sparkle.className = 'sparkle-particle text-lg';
+      sparkle.innerText = '⭐';
+      sparkle.style.left = `${rect.left + rect.width / 2 + (Math.random() - 0.5) * 20}px`;
+      sparkle.style.top = `${rect.top}px`;
+      document.body.appendChild(sparkle);
+      
+      setTimeout(() => sparkle.remove(), 600);
+    }
+  };
+
+  const handleNext = (e: React.MouseEvent) => {
     if (currentPage < story.chapters.length - 1) {
+      createSparkles(e);
       setIsFlipping(true);
       setTimeout(() => {
         setCurrentPage(p => p + 1);
@@ -115,8 +132,9 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     }
   };
 
-  const handlePrev = () => {
+  const handlePrev = (e: React.MouseEvent) => {
     if (currentPage > 0) {
+      createSparkles(e);
       setIsFlipping(true);
       setTimeout(() => {
         setCurrentPage(p => p - 1);
@@ -213,7 +231,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
             <Moon className="h-24 w-24 text-[#9B72CF] mb-8 animate-pulse" />
             <h2 className="text-5xl font-headline font-bold text-[#E8E8F0] mb-4">Sweet dreams! 😴</h2>
             <p className="text-xl text-[#9B72CF] mb-12 max-w-md">Lower your screen brightness for the best bedtime experience 🌟</p>
-            <Button onClick={onReset} variant="outline" className="rounded-full border-[#9B72CF] text-[#9B72CF] hover:bg-[#9B72CF]/10 px-12 h-14 text-lg font-bold">Return to Hub</Button>
+            <Button onClick={onReset} variant="outline" className="rounded-full border-[#9B72CF] text-[#9B72CF] hover:bg-[#9B72CF]/10 px-12 h-14 text-lg font-bold pressable">Return to Hub</Button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -235,22 +253,22 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
               <h2 className="text-3xl font-headline font-bold text-accent mb-4">Level Up! 🎉</h2>
               <div className="text-[80px] mb-6 leading-none">{showLevelUp.emoji}</div>
               <p className="text-2xl font-bold text-primary mb-8">{showLevelUp.name}</p>
-              <Button onClick={() => setShowLevelUp(null)} className="w-full rounded-full h-14 text-lg font-bold bg-accent">Keep Reading!</Button>
+              <Button onClick={() => setShowLevelUp(null)} className="w-full rounded-full h-14 text-lg font-bold bg-accent pressable">Keep Reading!</Button>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
       <div className="flex justify-between items-center">
-        <Button variant="ghost" onClick={onReset} className="text-accent font-bold gap-2 rounded-full">
+        <Button variant="ghost" onClick={onReset} className="text-accent font-bold gap-2 rounded-full pressable">
           <Home className="h-5 w-5" /> Hub
         </Button>
         <div className="flex gap-3">
-          <Button variant="outline" onClick={() => handleManualSave()} disabled={isSaving} className="font-bold gap-2 rounded-full">
+          <Button variant="outline" onClick={() => handleManualSave()} disabled={isSaving} className="font-bold gap-2 rounded-full pressable">
             <Save className="h-5 w-5" /> {isSaving ? 'Saving...' : 'Save Tale'}
           </Button>
           {supported && (
-            <Button variant="secondary" onClick={handleSpeak} className="font-bold gap-2 rounded-full">
+            <Button variant="secondary" onClick={handleSpeak} className="font-bold gap-2 rounded-full pressable">
               {speaking ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
               {speaking ? 'Stop' : 'Read Aloud'}
             </Button>
@@ -290,7 +308,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
                         </div>
 
                         <div className="flex flex-col gap-3">
-                          <Button onClick={handleStartQuiz} className="w-full rounded-full bg-accent font-bold h-14 text-lg gap-2 shadow-lg">
+                          <Button onClick={handleStartQuiz} className="w-full rounded-full bg-accent font-bold h-14 text-lg gap-2 shadow-lg pressable">
                             <Brain className="h-6 w-6" /> Take Story Quiz!
                           </Button>
                           
@@ -304,13 +322,13 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
                                     setRating(star);
                                     handleManualSave(star);
                                   }}
-                                  className="transition-transform active:scale-90 hover:scale-110"
+                                  className="transition-transform active:scale-90 hover:scale-110 pressable"
                                 >
                                   <Star className={cn("h-8 w-8 transition-colors", star <= rating ? "text-yellow-400 fill-yellow-400" : "text-slate-300")} />
                                 </button>
                               ))}
                             </div>
-                            <Button variant="ghost" onClick={handleFinish} className="font-bold underline text-muted-foreground">Return to Dashboard</Button>
+                            <Button variant="ghost" onClick={handleFinish} className="font-bold underline text-muted-foreground pressable">Return to Dashboard</Button>
                           </div>
                         </div>
                       </motion.div>
@@ -336,12 +354,12 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
         {!quizPhase && (
           <>
             <div className="absolute top-1/2 -translate-y-1/2 -left-4 md:-left-12">
-              <Button variant="secondary" size="icon" onClick={handlePrev} disabled={currentPage === 0 || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800">
+              <Button variant="secondary" size="icon" onClick={handlePrev} disabled={currentPage === 0 || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
                 <ChevronLeft className="h-8 w-8" />
               </Button>
             </div>
             <div className="absolute top-1/2 -translate-y-1/2 -right-4 md:-right-12">
-              <Button variant="secondary" size="icon" onClick={handleNext} disabled={isLastPage || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800">
+              <Button variant="secondary" size="icon" onClick={handleNext} disabled={isLastPage || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
                 <ChevronRight className="h-8 w-8" />
               </Button>
             </div>

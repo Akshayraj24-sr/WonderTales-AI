@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -18,7 +17,9 @@ import {
   History,
   Medal,
   Moon,
-  Sun
+  Sun,
+  Trophy,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -89,7 +90,7 @@ function StoryCoverCard({ story, onClick }: { story: any; onClick: () => void })
   return (
     <Card 
       className={cn(
-        "relative w-[140px] h-[190px] rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-none group flex-shrink-0",
+        "relative w-[140px] h-[190px] rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 border-none group flex-shrink-0 pressable card-hover",
         "bg-gradient-to-br",
         theme.gradient
       )}
@@ -147,7 +148,7 @@ function NavItems({ setView, setIsNavOpen }: { setView: (v: any) => void, setIsN
         <Button 
           key={item.id}
           variant="ghost" 
-          className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" 
+          className="justify-start gap-3 h-12 rounded-xl text-lg font-bold pressable" 
           onClick={() => { setView(item.id); setIsNavOpen(false); }}
         >
           <item.icon className="h-5 w-5" /> {item.label}
@@ -342,7 +343,7 @@ export default function DashboardPage() {
               <h2 className="text-3xl font-headline font-bold text-accent mb-2">New Milestone!</h2>
               <p className="text-xl font-bold text-primary mb-4">{milestonePopup.name}</p>
               <p className="text-muted-foreground mb-8">You've reached a {milestonePopup.count} day streak!</p>
-              <Button onClick={() => setMilestonePopup(null)} className="w-full rounded-full h-14 text-lg font-bold bg-accent hover:bg-accent/90">Keep going!</Button>
+              <Button onClick={() => setMilestonePopup(null)} className="w-full rounded-full h-14 text-lg font-bold bg-accent hover:bg-accent/90 pressable">Keep going!</Button>
             </motion.div>
           </div>
         )}
@@ -352,7 +353,7 @@ export default function DashboardPage() {
         <div className="flex items-center gap-4">
           <Sheet open={isNavOpen} onOpenChange={setIsNavOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10">
+              <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/10 pressable">
                 <Menu className="h-6 w-6" />
               </Button>
             </SheetTrigger>
@@ -374,13 +375,13 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" className="rounded-full" onClick={() => setBedtimeMode(!bedtimeMode)}>
+          <Button variant="ghost" size="icon" className="rounded-full pressable" onClick={() => setBedtimeMode(!bedtimeMode)}>
             {bedtimeMode ? <Sun className="h-6 w-6 text-yellow-400" /> : <Moon className="h-6 w-6 text-slate-500" />}
           </Button>
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-10 w-10 p-0 rounded-full ring-2 ring-primary/20">
+              <Button variant="ghost" className="h-10 w-10 p-0 rounded-full ring-2 ring-primary/20 pressable">
                 <Avatar>
                   <AvatarImage src={profileData?.avatarUrl} />
                   <AvatarFallback className="bg-primary/20 text-primary font-bold">
@@ -397,10 +398,10 @@ export default function DashboardPage() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-2" />
-              <DropdownMenuItem className="rounded-xl h-10" onClick={() => setView('profile')}>Profile Settings</DropdownMenuItem>
-              <DropdownMenuItem className="rounded-xl h-10" onClick={() => setView('preferences')}>App Preferences</DropdownMenuItem>
+              <DropdownMenuItem className="rounded-xl h-10 pressable" onClick={() => setView('profile')}>Profile Settings</DropdownMenuItem>
+              <DropdownMenuItem className="rounded-xl h-10 pressable" onClick={() => setView('preferences')}>App Preferences</DropdownMenuItem>
               <DropdownMenuSeparator className="my-2" />
-              <DropdownMenuItem onClick={handleLogout} className="text-destructive rounded-xl h-10 focus:bg-destructive/10">
+              <DropdownMenuItem onClick={handleLogout} className="text-destructive rounded-xl h-10 focus:bg-destructive/10 pressable">
                 <LogOut className="h-4 w-4 mr-2" /> Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -410,8 +411,22 @@ export default function DashboardPage() {
 
       <main className="flex-1 p-6 md:p-10 z-10">
         <AnimatePresence mode="wait">
-          {view === 'hub' && (
-            <motion.div key="hub" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="max-w-6xl mx-auto space-y-12">
+          {isLoadingStory ? (
+            <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto space-y-8 py-20">
+              <div className="text-center space-y-4 mb-10">
+                <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
+                <h2 className="text-3xl font-headline font-bold text-accent">Dreaming up your adventure...</h2>
+              </div>
+              <div className="space-y-4">
+                <div className="skeleton-line" />
+                <div className="skeleton-line w-[90%]" />
+                <div className="skeleton-line w-[95%]" />
+                <div className="skeleton-line w-[85%]" />
+                <div className="skeleton-line w-[92%]" />
+              </div>
+            </motion.div>
+          ) : view === 'hub' && (
+            <motion.div key="hub" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }} className="max-w-6xl mx-auto space-y-12">
               <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
                   <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
@@ -419,13 +434,13 @@ export default function DashboardPage() {
                   </h1>
                   <p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p>
                 </div>
-                <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2" onClick={() => setView('creator')}>
+                <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => setView('creator')}>
                   <Plus className="h-6 w-6" /> Create New Tale
                 </Button>
               </header>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800">
+                <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800 card-hover">
                   <CardContent className="p-8 flex items-center gap-8 h-full">
                     <div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-6 rounded-[2.5rem]">
                       <Flame className={cn("h-16 w-16 text-orange-500", streakData?.currentStreak && streakData.currentStreak > 0 ? "animate-pulse" : "opacity-40")} />
@@ -451,7 +466,7 @@ export default function DashboardPage() {
                   <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
                     <Library className="h-6 w-6 text-primary" /> Your Recent Adventures
                   </h2>
-                  <Button variant="link" className="font-bold text-primary" onClick={() => setView('library')}>
+                  <Button variant="link" className="font-bold text-primary pressable" onClick={() => setView('library')}>
                     Full Library <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>
@@ -475,7 +490,7 @@ export default function DashboardPage() {
                 </ScrollArea>
               </section>
 
-              <section className="relative overflow-hidden rounded-[3rem] bg-gradient-to-r from-primary to-accent p-10 text-white shadow-2xl">
+              <section className="relative overflow-hidden rounded-[3rem] bg-gradient-to-r from-primary to-accent p-10 text-white shadow-2xl card-hover pressable">
                 <div className="relative z-10 flex flex-col md:flex-row items-center gap-8 text-center md:text-left">
                   <div className="bg-white/20 p-6 rounded-3xl backdrop-blur-sm">
                     <History className="h-16 w-16 text-yellow-400" />
@@ -484,7 +499,7 @@ export default function DashboardPage() {
                     <h3 className="text-3xl font-headline font-bold">Explore a Legend</h3>
                     <p className="text-xl font-medium opacity-90">Experience the epic tale of the Ramayana in 4 magical parts.</p>
                     <div className="pt-4 flex flex-wrap gap-4 justify-center md:justify-start">
-                      <Button variant="secondary" className="rounded-full font-bold px-8 h-12" onClick={() => setView('creator')}>Read Legend</Button>
+                      <Button variant="secondary" className="rounded-full font-bold px-8 h-12 pressable" onClick={() => setView('creator')}>Read Legend</Button>
                     </div>
                   </div>
                 </div>
@@ -493,7 +508,7 @@ export default function DashboardPage() {
           )}
 
           {view === 'library' && (
-            <motion.div key="library" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="max-w-6xl mx-auto space-y-10">
+            <motion.div key="library" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }} className="max-w-6xl mx-auto space-y-10">
               <header className="flex items-center justify-between">
                 <div>
                   <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
@@ -501,7 +516,7 @@ export default function DashboardPage() {
                   </h1>
                   <p className="text-muted-foreground font-medium text-lg">All your magical memories, saved forever.</p>
                 </div>
-                <Button variant="ghost" className="font-bold gap-2" onClick={() => setView('hub')}>
+                <Button variant="ghost" className="font-bold gap-2 pressable" onClick={() => setView('hub')}>
                   <ChevronRight className="h-4 w-4 rotate-180" /> Back
                 </Button>
               </header>
@@ -516,7 +531,7 @@ export default function DashboardPage() {
                   <div className="col-span-full py-20 text-center glass rounded-[2.5rem]">
                     <Library className="h-16 w-16 text-slate-200 mx-auto mb-4" />
                     <h3 className="text-2xl font-bold">Your library is empty</h3>
-                    <Button onClick={() => setView('creator')} className="mt-4 rounded-full px-8">Create First Tale</Button>
+                    <Button onClick={() => setView('creator')} className="mt-4 rounded-full px-8 pressable">Create First Tale</Button>
                   </div>
                 )}
               </div>
@@ -524,7 +539,7 @@ export default function DashboardPage() {
           )}
 
           {view === 'history' && (
-            <motion.div key="history" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="max-w-6xl mx-auto space-y-8">
+            <motion.div key="history" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }} className="max-w-6xl mx-auto space-y-8">
               <header className="flex items-center justify-between">
                 <div>
                   <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
@@ -532,7 +547,7 @@ export default function DashboardPage() {
                   </h1>
                   <p className="text-muted-foreground font-medium">Stories from the last 7 days.</p>
                 </div>
-                <Button variant="ghost" onClick={() => setView('hub')}>Back</Button>
+                <Button variant="ghost" className="pressable" onClick={() => setView('hub')}>Back</Button>
               </header>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-6">
                 {recentStories?.map((story: any) => (
@@ -543,8 +558,8 @@ export default function DashboardPage() {
           )}
 
           {view === 'creator' && (
-            <motion.div key="creator" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
-              <Button variant="ghost" className="font-bold gap-2 mb-6" onClick={() => setView('hub')}>
+            <motion.div key="creator" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
+              <Button variant="ghost" className="font-bold gap-2 mb-6 pressable" onClick={() => setView('hub')}>
                 <ChevronRight className="h-4 w-4 rotate-180" /> Back to Hub
               </Button>
               <StoryForm onSubmit={handleGenerateStory} isLoading={isLoadingStory} />
@@ -552,7 +567,7 @@ export default function DashboardPage() {
           )}
 
           {view === 'reader' && currentStory && (
-            <motion.div key="reader" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <motion.div key="reader" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
               <StoryBook 
                 story={currentStory} 
                 input={currentInput!} 
@@ -563,11 +578,11 @@ export default function DashboardPage() {
             </motion.div>
           )}
 
-          {view === 'profile' && <motion.div key="profile" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><ProfileSettings onBack={() => setView('hub')} /></motion.div>}
-          {view === 'preferences' && <motion.div key="preferences" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><AppPreferences onBack={() => setView('hub')} /></motion.div>}
+          {view === 'profile' && <motion.div key="profile" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}><ProfileSettings onBack={() => setView('hub')} /></motion.div>}
+          {view === 'preferences' && <motion.div key="preferences" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}><AppPreferences onBack={() => setView('hub')} /></motion.div>}
           
           {view === 'achievements' && (
-            <motion.div key="achievements" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="max-w-4xl mx-auto space-y-8">
+            <motion.div key="achievements" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }} className="max-w-4xl mx-auto space-y-8">
               <header className="text-center">
                 <Trophy className="h-16 w-16 text-yellow-500 mx-auto mb-4" />
                 <h1 className="text-4xl font-headline font-bold">Magical Achievements</h1>
@@ -580,7 +595,7 @@ export default function DashboardPage() {
                   { name: 'Story Master', icon: '👑', unlocked: xpData.totalXP >= 1000 },
                   { name: 'Flame Walker', icon: '🔥', unlocked: (streakData?.currentStreak || 0) >= 7 }
                 ].map((ach, i) => (
-                  <Card key={i} className={cn("rounded-3xl border-none p-6 text-center transition-all", ach.unlocked ? "glass bg-yellow-50/50" : "bg-slate-100 opacity-50")}>
+                  <Card key={i} className={cn("rounded-3xl border-none p-6 text-center transition-all card-hover", ach.unlocked ? "glass bg-yellow-50/50" : "bg-slate-100 opacity-50")}>
                     <div className="text-4xl mb-3">{ach.icon}</div>
                     <h3 className="font-bold text-lg">{ach.name}</h3>
                     <p className="text-xs mt-1 font-bold text-muted-foreground uppercase">{ach.unlocked ? 'Unlocked!' : 'Keep Reading'}</p>
