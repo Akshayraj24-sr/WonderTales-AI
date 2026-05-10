@@ -47,12 +47,23 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   const [showBedtimeFinish, setShowBedtimeFinish] = useState(false);
   const [rating, setRating] = useState<number>(0);
   const [quizPhase, setQuizPhase] = useState(false);
+  const [textSize, setTextSize] = useState<'small' | 'medium' | 'large'>('medium');
   const xpGrantedRef = useRef(false);
 
   const { speak, stop, speaking, supported } = useSpeech();
   const { toast } = useToast();
   const { user } = useUser();
   const db = useFirestore();
+
+  useEffect(() => {
+    const saved = localStorage.getItem('wondertales_settings');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.textSize) setTextSize(parsed.textSize);
+      } catch (e) {}
+    }
+  }, []);
 
   const isAncient = !!input.traditionalTheme && input.traditionalTheme !== 'None' && input.traditionalTheme !== '';
   const chapter = story.chapters[currentPage];
@@ -223,8 +234,13 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
 
   const fullStoryText = story.chapters.map(c => c.story_text).join(' ');
 
+  const textClass = cn(
+    "leading-relaxed font-body font-medium text-slate-800 bedtime-mode:text-slate-200",
+    textSize === 'small' ? 'text-lg md:text-xl' : textSize === 'medium' ? 'text-2xl md:text-3xl' : 'text-3xl md:text-4xl'
+  );
+
   return (
-    <div className="w-full max-w-5xl mx-auto py-8 px-4 space-y-8 relative">
+    <div className="w-full max-w-5xl mx-auto py-4 px-4 space-y-8 relative">
       <AnimatePresence>
         {showBedtimeFinish && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-[300] bg-[#0D0D1A] flex flex-col items-center justify-center p-8 text-center">
@@ -236,7 +252,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
         )}
       </AnimatePresence>
 
-      <div className="fixed bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 z-[100] pointer-events-none">
+      <div className="fixed bottom-24 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3 z-[100] pointer-events-none">
         <AnimatePresence>
           {xpToasts.map(toast => (
             <motion.div key={toast.id} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -20, opacity: 0 }} className="bg-white/90 bedtime-mode:bg-slate-800/90 backdrop-blur-md px-6 py-3 rounded-full shadow-lg border border-primary/20 text-lg font-bold text-accent">
@@ -259,21 +275,16 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
         )}
       </AnimatePresence>
 
-      <div className="flex justify-between items-center">
-        <Button variant="ghost" onClick={onReset} className="text-accent font-bold gap-2 rounded-full pressable">
-          <Home className="h-5 w-5" /> Hub
+      <div className="flex justify-end gap-3">
+        <Button variant="outline" onClick={() => handleManualSave()} disabled={isSaving} className="font-bold gap-2 rounded-full pressable">
+          <Save className="h-5 w-5" /> {isSaving ? 'Saving...' : 'Save Tale'}
         </Button>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={() => handleManualSave()} disabled={isSaving} className="font-bold gap-2 rounded-full pressable">
-            <Save className="h-5 w-5" /> {isSaving ? 'Saving...' : 'Save Tale'}
+        {supported && (
+          <Button variant="secondary" onClick={handleSpeak} className="font-bold gap-2 rounded-full pressable">
+            {speaking ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+            {speaking ? 'Stop' : 'Read Aloud'}
           </Button>
-          {supported && (
-            <Button variant="secondary" onClick={handleSpeak} className="font-bold gap-2 rounded-full pressable">
-              {speaking ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
-              {speaking ? 'Stop' : 'Read Aloud'}
-            </Button>
-          )}
-        </div>
+        )}
       </div>
 
       <div className="relative">
@@ -284,18 +295,18 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
             </motion.div>
           ) : (
             <motion.div key={currentPage} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.4 }} className="w-full">
-              <Card className="storybook-page min-h-[550px] shadow-2xl rounded-[3.5rem] p-8 md:p-14 flex flex-col md:flex-row gap-10 border-8 border-white bedtime-mode:border-slate-800">
-                <div className="w-full md:w-1/2 flex flex-col items-center justify-center bg-slate-50 bedtime-mode:bg-slate-800/50 rounded-[2.5rem] p-8">
-                  <div className="text-[10rem] mb-4 animate-float">{chapter.emoji_illustration}</div>
+              <Card className="storybook-page min-h-[550px] shadow-2xl rounded-[3.5rem] p-8 md:p-14 flex flex-col lg:flex-row gap-10 border-8 border-white bedtime-mode:border-slate-800">
+                <div className="w-full lg:w-1/2 flex flex-col items-center justify-center bg-slate-50 bedtime-mode:bg-slate-800/50 rounded-[2.5rem] p-8 h-fit lg:h-auto">
+                  <div className="text-[8rem] lg:text-[10rem] mb-4 animate-float">{chapter.emoji_illustration}</div>
                   <div className="mt-4 text-center">
                     <span className="text-xs font-bold text-primary uppercase tracking-widest">Chapter {chapter.chapter_number}</span>
                     <h2 className="text-2xl font-headline font-bold text-accent mt-1">{chapter.chapter_title}</h2>
                   </div>
                 </div>
 
-                <div className="w-full md:w-1/2 flex flex-col justify-between py-4">
+                <div className="w-full lg:w-1/2 flex flex-col justify-between py-4">
                   <div className="space-y-8">
-                    <p className="text-2xl md:text-3xl leading-relaxed font-body font-medium text-slate-800 bedtime-mode:text-slate-200">
+                    <p className={textClass}>
                       {chapter.story_text}
                     </p>
                     
@@ -353,12 +364,12 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
 
         {!quizPhase && (
           <>
-            <div className="absolute top-1/2 -translate-y-1/2 -left-4 md:-left-12">
+            <div className="absolute top-1/2 -translate-y-1/2 -left-4 lg:-left-12">
               <Button variant="secondary" size="icon" onClick={handlePrev} disabled={currentPage === 0 || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
                 <ChevronLeft className="h-8 w-8" />
               </Button>
             </div>
-            <div className="absolute top-1/2 -translate-y-1/2 -right-4 md:-right-12">
+            <div className="absolute top-1/2 -translate-y-1/2 -right-4 lg:-right-12">
               <Button variant="secondary" size="icon" onClick={handleNext} disabled={isLastPage || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
                 <ChevronRight className="h-8 w-8" />
               </Button>
