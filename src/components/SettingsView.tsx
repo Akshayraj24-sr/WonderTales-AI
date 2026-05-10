@@ -10,7 +10,13 @@ import {
   Sparkles, 
   Save, 
   ShieldCheck, 
-  Settings 
+  Settings,
+  Palette,
+  Layout,
+  Check,
+  Sun,
+  Moon,
+  Coffee
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,7 +32,26 @@ interface SettingsData {
   childEmoji: string;
   soundEnabled: boolean;
   textSize: 'small' | 'medium' | 'large';
+  accentColor: string;
+  appTheme: 'light' | 'dark' | 'warm';
 }
+
+const ACCENT_COLORS = [
+  { name: 'Purple', hex: '#7C3AED', hsl: '260 100% 81%' },
+  { name: 'Ocean Blue', hex: '#0891B2', hsl: '191 91% 36%' },
+  { name: 'Forest Green', hex: '#059669', hsl: '160 93% 30%' },
+  { name: 'Sunset Orange', hex: '#EA580C', hsl: '20 90% 48%' },
+  { name: 'Rose Red', hex: '#DC2626', hsl: '0 72% 50%' },
+  { name: 'Cotton Candy', hex: '#EC4899', hsl: '330 81% 60%' },
+  { name: 'Golden', hex: '#D97706', hsl: '33 94% 43%' },
+  { name: 'Midnight', hex: '#374151', hsl: '217 19% 27%' },
+];
+
+const THEMES = [
+  { id: 'light', name: 'Light', icon: Sun, class: '' },
+  { id: 'dark', name: 'Dark', icon: Moon, class: 'theme-dark' },
+  { id: 'warm', name: 'Warm', icon: Coffee, class: 'theme-warm' },
+];
 
 export function SettingsView() {
   const { toast } = useToast();
@@ -35,22 +60,42 @@ export function SettingsView() {
     childEmoji: '🌟',
     soundEnabled: true,
     textSize: 'medium',
+    accentColor: '#7C3AED',
+    appTheme: 'light'
   });
 
   useEffect(() => {
     const saved = localStorage.getItem('wondertales_settings');
     if (saved) {
       try {
-        setSettings(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        setSettings(prev => ({ ...prev, ...parsed }));
+        applyThemeAndColor(parsed.appTheme || 'light', parsed.accentColor || '#7C3AED');
       } catch (e) {
         console.error('Failed to parse settings');
       }
     }
   }, []);
 
+  const applyThemeAndColor = (theme: string, hex: string) => {
+    const root = document.documentElement;
+    
+    // Apply Theme Class
+    root.classList.remove('theme-dark', 'theme-warm');
+    if (theme === 'dark') root.classList.add('theme-dark');
+    if (theme === 'warm') root.classList.add('theme-warm');
+
+    // Apply Accent Color HSL
+    const color = ACCENT_COLORS.find(c => c.hex === hex) || ACCENT_COLORS[0];
+    root.style.setProperty('--primary', color.hsl);
+    root.style.setProperty('--accent', color.hsl);
+    root.style.setProperty('--ring', color.hsl);
+  };
+
   const saveSettings = (newSettings: SettingsData) => {
     setSettings(newSettings);
     localStorage.setItem('wondertales_settings', JSON.stringify(newSettings));
+    applyThemeAndColor(newSettings.appTheme, newSettings.accentColor);
     window.dispatchEvent(new Event('settings-update'));
   };
 
@@ -62,15 +107,82 @@ export function SettingsView() {
     });
   };
 
+  const handleColorChange = (hex: string) => {
+    const updated = { ...settings, accentColor: hex };
+    setSettings(updated);
+    applyThemeAndColor(updated.appTheme, hex);
+  };
+
+  const handleThemeChange = (themeId: 'light' | 'dark' | 'warm') => {
+    const updated = { ...settings, appTheme: themeId };
+    setSettings(updated);
+    applyThemeAndColor(themeId, updated.accentColor);
+  };
+
   return (
     <div className="max-w-2xl mx-auto space-y-8 pb-10">
       <header className="text-center">
         <div className="bg-primary/10 w-20 h-20 rounded-[2.5rem] flex items-center justify-center mx-auto mb-4">
-          <Settings className="h-10 w-10 text-accent" />
+          <Settings className="h-10 w-10 text-primary" />
         </div>
-        <h1 className="text-4xl font-headline font-bold text-accent">Magical Settings</h1>
+        <h1 className="text-4xl font-headline font-bold text-primary">Magical Settings</h1>
         <p className="text-muted-foreground font-medium">Make WonderTales yours!</p>
       </header>
+
+      {/* Accent Color Section */}
+      <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden">
+        <CardHeader className="bg-primary/5 pb-8 pt-10">
+          <CardTitle className="text-2xl flex items-center gap-2">
+            <Palette className="h-6 w-6 text-primary" /> My Theme 🎨
+          </CardTitle>
+          <CardDescription>Make WonderTales yours!</CardDescription>
+        </CardHeader>
+        <CardContent className="p-8 space-y-8">
+          <div className="space-y-4">
+            <Label className="font-bold text-lg">Accent Colour</Label>
+            <div className="flex flex-wrap gap-3">
+              {ACCENT_COLORS.map((color) => (
+                <button
+                  key={color.hex}
+                  onClick={() => handleColorChange(color.hex)}
+                  className={cn(
+                    "w-10 h-10 rounded-full flex items-center justify-center transition-all pressable border-4 border-transparent",
+                    settings.accentColor === color.hex && "ring-4 ring-primary/20 scale-110"
+                  )}
+                  style={{ backgroundColor: color.hex }}
+                >
+                  {settings.accentColor === color.hex && <Check className="h-4 w-4 text-white" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-4 pt-4">
+            <Label className="font-bold text-lg">Background Theme</Label>
+            <div className="grid grid-cols-3 gap-4">
+              {THEMES.map((theme) => {
+                const Icon = theme.icon;
+                const isSelected = settings.appTheme === theme.id;
+                return (
+                  <button
+                    key={theme.id}
+                    onClick={() => handleThemeChange(theme.id as any)}
+                    className={cn(
+                      "flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all pressable",
+                      isSelected 
+                        ? "bg-primary/10 border-primary text-primary" 
+                        : "bg-white/50 border-slate-100 text-slate-400 hover:bg-slate-50"
+                    )}
+                  >
+                    <Icon className="h-6 w-6 mb-2" />
+                    <span className="font-bold text-sm">{theme.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden">
         <CardHeader className="bg-primary/5 pb-8 pt-10">
@@ -161,7 +273,7 @@ export function SettingsView() {
 
       <Button 
         onClick={handleSaveClick}
-        className="w-full h-16 rounded-[2rem] text-xl font-bold bg-accent hover:bg-accent/90 shadow-xl pressable"
+        className="w-full h-16 rounded-[2rem] text-xl font-bold bg-primary text-primary-foreground hover:opacity-90 shadow-xl pressable"
       >
         <Save className="h-6 w-6 mr-2" /> Save All Settings
       </Button>
