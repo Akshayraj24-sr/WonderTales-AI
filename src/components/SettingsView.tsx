@@ -2,7 +2,16 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Volume2, VolumeX, Type, User, Sparkles, Save, ShieldCheck } from 'lucide-react';
+import { 
+  Volume2, 
+  VolumeX, 
+  Type, 
+  User, 
+  Sparkles, 
+  Save, 
+  ShieldCheck, 
+  Settings 
+} from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 interface SettingsData {
   childName: string;
@@ -165,5 +175,3 @@ export function SettingsView() {
     </div>
   );
 }
-
-import { Settings } from 'lucide-react';
