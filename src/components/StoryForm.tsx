@@ -26,6 +26,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { StoryInput } from '@/ai/flows/ai-story-generation-flow';
+import { CHARACTER_TYPES, STORY_STYLES, FAVORITE_ANIMALS, TRADITIONAL_THEMES, LANGUAGES, CHARACTER_COUNTS, SETTINGS } from '@/lib/constants';
 
 const schema = z.object({
   characterName: z.string().optional(),
@@ -43,14 +44,6 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
-const CHARACTER_TYPES = ['Wizard', 'Explorer', 'Dinosaur', 'Space Pilot', 'Dragon', 'Talking Animal', 'Cloud Spirit', 'Other...'];
-const STORY_STYLES = ['Sleeping/Bedtime', 'Wacky Cartoon', 'Royal Kingdom (King/Queen)', 'Classic Moral Story', 'Other...'];
-const FAVORITE_ANIMALS = ['A Fluffy Puppy', 'A Wise Owl', 'A Friendly Dragon', 'A Tiny Kitten', 'A Brave Lion', 'A Magical Unicorn', 'Other...'];
-const TRADITIONAL_THEMES = ['None', 'Ramayana', 'Mahabharata', 'Krishna Tales', 'Panchatantra Stories'];
-const LANGUAGES = ['English', 'Hindi', 'Kannada', 'Tamil', 'Telugu'];
-const CHARACTER_COUNTS = ['Just the Hero', '2 Brave Friends', 'A Small Journey Group (3-4)', 'A Whole Village/Crew'];
-const SETTINGS = ['Space', 'Forest', 'Ocean', 'Castle', 'City', 'Default'];
-
 // Mapping onboarding moods to story styles
 const MOOD_MAP: Record<string, string> = {
   Funny: 'Wacky Cartoon',
@@ -62,9 +55,10 @@ const MOOD_MAP: Record<string, string> = {
 interface StoryFormProps {
   onSubmit: (data: StoryInput) => void;
   isLoading: boolean;
+  prefill?: Partial<StoryInput> | null;
 }
 
-export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps) {
+export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryFormProps) {
   const [onboardingData, setOnboardingData] = useState<any>(null);
 
   const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FormValues>({
@@ -86,13 +80,25 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       const data = JSON.parse(savedOnboarding);
       setOnboardingData(data);
       
-      if (data.name) setValue('characterName', data.name);
-      if (data.favoriteMoods?.length > 0) {
-        const preferredStyle = MOOD_MAP[data.favoriteMoods[0]];
-        if (preferredStyle) setValue('storyStyle', preferredStyle);
+      if (!prefill) {
+        if (data.name) setValue('characterName', data.name);
+        if (data.favoriteMoods?.length > 0) {
+          const preferredStyle = MOOD_MAP[data.favoriteMoods[0]];
+          if (preferredStyle) setValue('storyStyle', preferredStyle);
+        }
       }
     }
-  }, [setValue]);
+  }, [setValue, prefill]);
+
+  // Apply prefill data if provided
+  useEffect(() => {
+    if (prefill) {
+      if (prefill.storyStyle) setValue('storyStyle', prefill.storyStyle);
+      if (prefill.characterType) setValue('characterType', prefill.characterType);
+      if ((prefill as any).setting) setValue('setting', (prefill as any).setting);
+      if (onboardingData?.name) setValue('characterName', onboardingData.name);
+    }
+  }, [prefill, setValue, onboardingData]);
 
   const charType = watch('characterType');
   const styleType = watch('storyStyle');

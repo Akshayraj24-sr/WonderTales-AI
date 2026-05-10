@@ -21,7 +21,8 @@ import {
   Trophy,
   Loader2,
   X,
-  Trash2
+  Trash2,
+  RefreshCw
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -52,6 +53,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useToast } from '@/hooks/use-toast';
+import { generateRecommendations, Recommendation, trackStoryCreation } from '@/lib/recommendations';
+import { CHAR_EMOJI_MAP, MOOD_GRADIENTS } from '@/lib/constants';
 
 const SETTING_THEMES: Record<string, { gradient: string; emojis: string[] }> = {
   Space: { gradient: "from-[#0D0D2B] to-[#4A0080]", emojis: ["🚀", "🪐", "⭐", "🛸", "☄️", "👽", "🛰️"] },
@@ -202,6 +205,8 @@ export default function DashboardPage() {
   const [mounted, setMounted] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingData, setOnboardingData] = useState<any>(null);
+  const [recommendations, setRecommendations] = useState<Recommendation[] | null>(null);
+  const [prefillData, setPrefillData] = useState<Partial<StoryInput> | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -237,6 +242,7 @@ export default function DashboardPage() {
     if (mounted) {
       setStreakData(getStreakData());
       setXpData(getXPData());
+      setRecommendations(generateRecommendations());
     }
   }, [view, mounted]);
 
@@ -246,6 +252,7 @@ export default function DashboardPage() {
       const data = getStreakData();
       setStreakData(data);
       setXpData(getXPData());
+      setRecommendations(generateRecommendations());
       const m = MILESTONES[data.currentStreak as keyof typeof MILESTONES];
       if (m) {
         setMilestonePopup({ ...m, count: data.currentStreak });
@@ -264,8 +271,12 @@ export default function DashboardPage() {
       }
     };
     window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('usage-update', handleStorageChange);
     if (view === 'hub') handleStorageChange();
-    return () => window.removeEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('usage-update', handleStorageChange);
+    };
   }, [view, mounted]);
 
   const latestStoriesQuery = useMemoFirebase(() => {
@@ -300,6 +311,9 @@ export default function DashboardPage() {
   const handleGenerateStory = async (input: StoryInput) => {
     setIsLoadingStory(true);
     try {
+      // Track usage for recommendations
+      trackStoryCreation(input.storyStyle || 'Default', (input as any).setting || 'Default', input.characterType);
+      
       const story = await generateAIStory(input);
       setCurrentStory(story);
       setCurrentInput(input);
@@ -331,6 +345,19 @@ export default function DashboardPage() {
       title: "Story Removed",
       description: "The story has been removed from your library.",
     });
+  };
+
+  const handleUseRecommendation = (rec: Recommendation) => {
+    setPrefillData({
+      storyStyle: rec.mood,
+      characterType: rec.characterType,
+      setting: rec.setting as any
+    });
+    setView('creator');
+  };
+
+  const handleShuffleRecs = () => {
+    setRecommendations(generateRecommendations());
   };
 
   if (isUserLoading || !user || !mounted) return null;
@@ -445,7 +472,7 @@ export default function DashboardPage() {
                     </h1>
                     <p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p>
                   </div>
-                  <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => setView('creator')}>
+                  <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => { setPrefillData(null); setView('creator'); }}>
                     <Plus className="h-6 w-6" /> Create New Tale
                   </Button>
                 </header>
@@ -471,6 +498,64 @@ export default function DashboardPage() {
                   </Card>
                   <XpLevelCard />
                 </div>
+
+                {/* Recommendations Section */}
+                <section className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
+                      <Sparkles className="h-6 w-6 text-primary" /> Recommended for You ✨
+                    </h2>
+                    {recommendations && (
+                      <Button variant="ghost" size="icon" onClick={handleShuffleRecs} className="rounded-full pressable">
+                        <RefreshCw className="h-5 w-5 text-muted-foreground" />
+                      </Button>
+                    )}
+                  </div>
+                  
+                  <ScrollArea className="w-full whitespace-nowrap pb-4">
+                    <div className="flex gap-6">
+                      {recommendations ? recommendations.map((rec) => (
+                        <Card 
+                          key={rec.id}
+                          className={cn(
+                            "relative w-[180px] h-[240px] rounded-[2.5rem] overflow-hidden flex-shrink-0 border-none shadow-lg group pressable card-hover p-4 flex flex-col justify-between items-center text-center",
+                            "bg-gradient-to-br",
+                            MOOD_GRADIENTS[rec.mood] || MOOD_GRADIENTS.Default
+                          )}
+                        >
+                          <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          <div className="absolute inset-0 shimmer opacity-20 pointer-events-none" />
+                          
+                          <div className="space-y-1 z-10">
+                            <span className="text-[10px] font-bold text-white/80 bg-black/20 px-2 py-0.5 rounded-full uppercase tracking-tighter">
+                              {rec.label}
+                            </span>
+                            <h4 className="text-sm font-bold text-white line-clamp-2 leading-tight">
+                              {rec.mood} in the {rec.setting}
+                            </h4>
+                          </div>
+
+                          <div className="text-6xl my-2 z-10 transform group-hover:scale-110 transition-transform">
+                            {CHAR_EMOJI_MAP[rec.characterType] || CHAR_EMOJI_MAP.Default}
+                          </div>
+
+                          <Button 
+                            onClick={() => handleUseRecommendation(rec)}
+                            className="w-full h-10 rounded-full bg-white text-primary hover:bg-white/90 text-[10px] font-bold gap-1 z-10"
+                          >
+                            Create This Story <ChevronRight className="h-3 w-3" />
+                          </Button>
+                        </Card>
+                      )) : (
+                        <Card className="h-[240px] w-full glass rounded-[2.5rem] flex flex-col items-center justify-center text-center p-8 border-dashed border-2">
+                          <Sparkles className="h-10 w-10 text-slate-300 mb-2 animate-pulse" />
+                          <p className="font-bold text-muted-foreground max-w-xs">Read 3 stories to unlock your personal recommendations! 🌟</p>
+                        </Card>
+                      )}
+                    </div>
+                    <ScrollBar orientation="horizontal" />
+                  </ScrollArea>
+                </section>
 
                 <section className="space-y-6">
                   <div className="flex items-center justify-between">
@@ -566,7 +651,7 @@ export default function DashboardPage() {
                 <Button variant="ghost" className="font-bold gap-2 mb-6 pressable" onClick={() => setView('hub')}>
                   <ChevronRight className="h-4 w-4 rotate-180" /> Back to Hub
                 </Button>
-                <StoryForm onSubmit={handleGenerateStory} isLoading={isLoadingStory} />
+                <StoryForm onSubmit={handleGenerateStory} isLoading={isLoadingStory} prefill={prefillData} />
               </motion.div>
             )}
 
