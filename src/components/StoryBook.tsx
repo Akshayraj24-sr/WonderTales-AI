@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -15,7 +16,8 @@ import {
   Moon,
   Star,
   Heart,
-  Brain
+  Brain,
+  Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -239,6 +241,13 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     textSize === 'small' ? 'text-lg md:text-xl' : textSize === 'medium' ? 'text-2xl md:text-3xl' : 'text-3xl md:text-4xl'
   );
 
+  const getReadingTime = () => {
+    const age = input.ageGroup || '6-8';
+    if (age === '3-5') return '~1 min';
+    if (age === '6-8') return '~2 min';
+    return '~4 min';
+  };
+
   return (
     <div className="w-full max-w-5xl mx-auto py-4 px-4 space-y-8 relative">
       <AnimatePresence>
@@ -301,6 +310,9 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
                   <div className="mt-4 text-center">
                     <span className="text-xs font-bold text-primary uppercase tracking-widest">Chapter {chapter.chapter_number}</span>
                     <h2 className="text-2xl font-headline font-bold text-accent mt-1">{chapter.chapter_title}</h2>
+                    <div className="flex items-center justify-center gap-1 text-xs font-bold text-muted-foreground mt-2">
+                      <Clock className="h-3 w-3" /> Reading time: {getReadingTime()}
+                    </div>
                   </div>
                 </div>
 

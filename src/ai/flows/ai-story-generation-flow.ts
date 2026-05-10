@@ -7,6 +7,7 @@
  * - For Ancient Epics, it ensures accuracy to the source material and starts from the beginning.
  * - Handles 5-chapter arcs for standard whimsical stories.
  * - Supports multiple languages and dynamic character counts.
+ * - Adapts complexity based on the child's age group.
  */
 
 import { ai } from '@/ai/genkit';
@@ -20,13 +21,14 @@ const StoryInputSchema = z.object({
   traditionalTheme: z.string().optional().describe('Optional traditional epic theme (e.g., Ramayana, Mahabharata).'),
   favoriteAnimal: z.string().optional().describe('The character\'s favorite animal companion or friend.'),
   characterCount: z.string().optional().describe('Description of the number of people in the story.'),
+  ageGroup: z.string().optional().describe('The age group of the child (3-5, 6-8, 9-12).'),
 });
 export type StoryInput = z.infer<typeof StoryInputSchema>;
 
 const ChapterSchema = z.object({
   chapter_number: z.number(),
   chapter_title: z.string().describe('Title of the chapter.'),
-  story_text: z.string().describe('4-5 sentences of engaging story text.'),
+  story_text: z.string().describe('Age-appropriate engaging story text.'),
   emoji_illustration: z.string().describe('A single emoji illustrating the scene.'),
   image_prompt: z.string().describe('Visual prompt for AI image generation.'),
 });
@@ -51,10 +53,23 @@ const aiStoryGenerationFlow = ai.defineFlow(
   async (input) => {
     const isAncient = !!input.traditionalTheme && input.traditionalTheme !== 'None';
     const chapterCount = isAncient ? 4 : 5;
+    const age = input.ageGroup || '6-8';
+
+    let ageInstructions = "";
+    if (age === '3-5') {
+      ageInstructions = `Write for a 4-year-old child. Use ONLY very simple words (max 2 syllables). Each chapter must be exactly 2 short sentences. Include lots of repetition and rhyming if possible. Use many emojis in the text. The plot should be very simple: a small problem that gets solved quickly.`;
+    } else if (age === '6-8') {
+      ageInstructions = `Write for a 7-year-old child. Use clear simple sentences, max 15 words each. Each chapter should be 3-4 sentences. Include mild suspense, a clear challenge, and a satisfying resolution. Vocabulary should be engaging but not difficult.`;
+    } else if (age === '9-12') {
+      ageInstructions = `Write for a 10-year-old child. Use rich descriptive language, varied sentence lengths, and interesting vocabulary. Each chapter should be 5-6 sentences with genuine plot development, character emotion, and tension. The story should have real stakes and a meaningful resolution.`;
+    }
 
     const { output } = await ai.generate({
       prompt: `You are a world-class whimsical storyteller for children and an expert in traditional legends. 
       Generate a magical story installment in ${input.language}.
+      
+      Target Age Guidelines:
+      ${ageInstructions}
       
       Details:
       Character: ${input.characterName || 'A brave friend'} (${input.characterType})
@@ -75,7 +90,7 @@ const aiStoryGenerationFlow = ai.defineFlow(
       
       General Requirements:
       - Written entirely in ${input.language}.
-      - Each chapter: title, 4-5 sentences, one emoji, and an English image prompt.
+      - Each chapter: title, story text (following age guidelines), one emoji, and an English image prompt.
       - Make it engaging, safe, and beautiful for kids.`,
       output: { schema: StoryOutputSchema },
     });

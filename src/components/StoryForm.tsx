@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useEffect, useState } from 'react';
@@ -18,13 +19,15 @@ import {
   Heart,
   Dog,
   Users,
-  Map
+  Map,
+  Baby
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 import type { StoryInput } from '@/ai/flows/ai-story-generation-flow';
 import { CHARACTER_TYPES, STORY_STYLES, FAVORITE_ANIMALS, TRADITIONAL_THEMES, LANGUAGES, CHARACTER_COUNTS, SETTINGS } from '@/lib/constants';
 
@@ -40,6 +43,7 @@ const schema = z.object({
   customFavoriteAnimal: z.string().optional(),
   characterCount: z.string().optional(),
   setting: z.string().min(1, "Where does it happen?"),
+  ageGroup: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -52,6 +56,12 @@ const MOOD_MAP: Record<string, string> = {
   Spooky: 'Wacky Cartoon', // Closest default
 };
 
+const AGE_LABELS: Record<string, { emoji: string; label: string }> = {
+  '3-5': { emoji: '🐣', label: 'Tiny Tales' },
+  '6-8': { emoji: '🌱', label: 'Explorer' },
+  '9-12': { emoji: '🚀', label: 'Epic Adventurer' },
+};
+
 interface StoryFormProps {
   onSubmit: (data: StoryInput) => void;
   isLoading: boolean;
@@ -60,6 +70,7 @@ interface StoryFormProps {
 
 export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryFormProps) {
   const [onboardingData, setOnboardingData] = useState<any>(null);
+  const [currentAge, setCurrentAge] = useState<string>('6-8');
 
   const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -70,16 +81,22 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
       traditionalTheme: 'None',
       favoriteAnimal: 'A Fluffy Puppy',
       characterCount: 'Just the Hero',
-      setting: 'Default'
+      setting: 'Default',
+      ageGroup: '6-8'
     }
   });
 
   useEffect(() => {
     const savedOnboarding = localStorage.getItem('wondertales_onboarding');
+    const savedAge = localStorage.getItem('ageGroup');
     if (savedOnboarding) {
       const data = JSON.parse(savedOnboarding);
       setOnboardingData(data);
       
+      const age = savedAge || data.ageGroup || '6-8';
+      setCurrentAge(age);
+      setValue('ageGroup', age);
+
       if (!prefill) {
         if (data.name) setValue('characterName', data.name);
         if (data.favoriteMoods?.length > 0) {
@@ -87,6 +104,9 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
           if (preferredStyle) setValue('storyStyle', preferredStyle);
         }
       }
+    } else if (savedAge) {
+      setCurrentAge(savedAge);
+      setValue('ageGroup', savedAge);
     }
   }, [setValue, prefill]);
 
@@ -125,6 +145,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
       favoriteAnimal: data.favoriteAnimal === 'Other...' ? data.customFavoriteAnimal || 'A secret friend' : data.favoriteAnimal,
       characterCount: data.characterCount || '',
       setting: data.setting,
+      ageGroup: currentAge,
     };
     propOnSubmit(finalData);
   };
@@ -138,9 +159,12 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
       traditionalTheme: 'None',
       favoriteAnimal: FAVORITE_ANIMALS[Math.floor(Math.random() * (FAVORITE_ANIMALS.length - 1))],
       characterCount: CHARACTER_COUNTS[0],
-      setting: SETTINGS[Math.floor(Math.random() * SETTINGS.length)]
+      setting: SETTINGS[Math.floor(Math.random() * SETTINGS.length)],
+      ageGroup: currentAge
     });
   };
+
+  const ageInfo = AGE_LABELS[currentAge] || AGE_LABELS['6-8'];
 
   return (
     <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}>
@@ -151,7 +175,12 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
         </CardHeader>
         
         <CardContent className="p-8 md:p-14 space-y-10">
-          <div className="flex justify-end"><Button type="button" variant="ghost" onClick={handleMagicSuggestion} className="h-12 rounded-full bg-primary/10 text-primary font-bold gap-2 pressable"><Wand2 className="h-5 w-5" /> Surprise Me!</Button></div>
+          <div className="flex justify-between items-center">
+            <Badge variant="outline" className="h-10 px-4 rounded-full border-primary/30 text-primary font-bold gap-2">
+              <Baby className="h-4 w-4" /> Writing for: {ageInfo.emoji} {ageInfo.label}
+            </Badge>
+            <Button type="button" variant="ghost" onClick={handleMagicSuggestion} className="h-12 rounded-full bg-primary/10 text-primary font-bold gap-2 pressable"><Wand2 className="h-5 w-5" /> Surprise Me!</Button>
+          </div>
 
           <form onSubmit={handleSubmit(onFinalSubmit)} className="space-y-10">
             <div className="p-8 rounded-[2.5rem] bg-orange-50 border border-orange-100 card-hover">

@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -21,10 +22,17 @@ const MOODS = [
   { id: 'Spooky', emoji: '😱', label: 'Spooky' },
 ];
 
+const AGE_GROUPS = [
+  { id: '3-5', emoji: '🐣', label: 'Tiny Tales', ageRange: 'Ages 3–5' },
+  { id: '6-8', emoji: '🌱', label: 'Story Explorer', ageRange: 'Ages 6–8' },
+  { id: '9-12', emoji: '🚀', label: 'Epic Adventures', ageRange: 'Ages 9–12' },
+];
+
 export function Onboarding({ onComplete }: OnboardingProps) {
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null);
+  const [selectedAge, setSelectedAge] = useState<string | null>(null);
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [mounted, setMounted] = useState(false);
 
@@ -44,9 +52,11 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     const onboardingData = {
       name,
       avatar: selectedAvatar,
+      ageGroup: selectedAge,
       favoriteMoods: selectedMoods,
     };
     localStorage.setItem('wondertales_onboarding', JSON.stringify(onboardingData));
+    localStorage.setItem('ageGroup', selectedAge || '6-8');
     localStorage.setItem('onboardingComplete', 'true');
     
     if (typeof window !== 'undefined' && (window as any).confetti) {
@@ -114,7 +124,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             className="h-full w-full bg-white flex flex-col"
           >
             <div className="h-2 w-full bg-primary/20">
-              <div className="h-full bg-primary transition-all duration-300" style={{ width: '66%' }} />
+              <div className="h-full bg-primary transition-all duration-300" style={{ width: '40%' }} />
             </div>
             
             <div className="flex-1 flex flex-col items-center justify-center p-8 max-w-2xl mx-auto w-full space-y-12">
@@ -170,6 +180,68 @@ export function Onboarding({ onComplete }: OnboardingProps) {
         {step === 3 && (
           <motion.div
             key="step3"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '-100%', opacity: 0 }}
+            className="h-full w-full bg-white flex flex-col"
+          >
+            <div className="h-2 w-full bg-primary/20">
+              <div className="h-full bg-primary transition-all duration-300" style={{ width: '70%' }} />
+            </div>
+            
+            <div className="flex-1 flex flex-col items-center justify-center p-8 max-w-3xl mx-auto w-full space-y-12">
+              <header className="text-center space-y-4">
+                <h2 className="text-4xl md:text-5xl font-headline font-bold text-accent">
+                  How old are you? 🐣
+                </h2>
+                <p className="text-muted-foreground font-medium text-lg">This helps me write the perfect story for you!</p>
+              </header>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full">
+                {AGE_GROUPS.map((age) => {
+                  const isSelected = selectedAge === age.id;
+                  return (
+                    <Card
+                      key={age.id}
+                      onClick={() => setSelectedAge(age.id)}
+                      className={cn(
+                        "p-8 rounded-[2.5rem] border-4 cursor-pointer transition-all duration-300 text-center space-y-4 relative group pressable",
+                        isSelected 
+                          ? "border-primary bg-primary/5 shadow-lg scale-[1.05]" 
+                          : "border-slate-100 hover:border-primary/20"
+                      )}
+                    >
+                      <div className="text-6xl group-hover:scale-110 transition-transform">
+                        {age.emoji}
+                      </div>
+                      <div>
+                        <p className="font-bold text-xl text-accent">{age.label}</p>
+                        <p className="text-sm font-bold text-muted-foreground">{age.ageRange}</p>
+                      </div>
+                      {isSelected && (
+                        <div className="absolute top-4 right-4 bg-primary text-white p-1 rounded-full">
+                          <Check className="h-4 w-4" />
+                        </div>
+                      )}
+                    </Card>
+                  );
+                })}
+              </div>
+
+              <Button
+                disabled={!selectedAge}
+                onClick={handleNextStep}
+                className="h-16 px-12 text-xl font-bold rounded-full bg-accent hover:bg-accent/90 shadow-xl disabled:bg-slate-200 disabled:text-slate-400 pressable"
+              >
+                Next <ChevronRight className="ml-2 h-6 w-6" />
+              </Button>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 4 && (
+          <motion.div
+            key="step4"
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             className="h-full w-full bg-white flex flex-col"

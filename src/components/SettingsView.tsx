@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -16,7 +17,8 @@ import {
   Check,
   Sun,
   Moon,
-  Coffee
+  Coffee,
+  Baby
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -34,6 +36,7 @@ interface SettingsData {
   textSize: 'small' | 'medium' | 'large';
   accentColor: string;
   appTheme: 'light' | 'dark' | 'warm';
+  ageGroup: string;
 }
 
 const ACCENT_COLORS = [
@@ -53,6 +56,12 @@ const THEMES = [
   { id: 'warm', name: 'Warm', icon: Coffee, class: 'theme-warm' },
 ];
 
+const AGE_GROUPS = [
+  { id: '3-5', emoji: '🐣', label: 'Tiny Tales' },
+  { id: '6-8', emoji: '🌱', label: 'Story Explorer' },
+  { id: '9-12', emoji: '🚀', label: 'Epic Adventures' },
+];
+
 export function SettingsView() {
   const { toast } = useToast();
   const [settings, setSettings] = useState<SettingsData>({
@@ -61,15 +70,21 @@ export function SettingsView() {
     soundEnabled: true,
     textSize: 'medium',
     accentColor: '#7C3AED',
-    appTheme: 'light'
+    appTheme: 'light',
+    ageGroup: '6-8'
   });
 
   useEffect(() => {
     const saved = localStorage.getItem('wondertales_settings');
+    const savedAge = localStorage.getItem('ageGroup');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        setSettings(prev => ({ ...prev, ...parsed }));
+        setSettings(prev => ({ 
+          ...prev, 
+          ...parsed,
+          ageGroup: savedAge || parsed.ageGroup || '6-8'
+        }));
         applyThemeAndColor(parsed.appTheme || 'light', parsed.accentColor || '#7C3AED');
       } catch (e) {
         console.error('Failed to parse settings');
@@ -95,6 +110,7 @@ export function SettingsView() {
   const saveSettings = (newSettings: SettingsData) => {
     setSettings(newSettings);
     localStorage.setItem('wondertales_settings', JSON.stringify(newSettings));
+    localStorage.setItem('ageGroup', newSettings.ageGroup);
     applyThemeAndColor(newSettings.appTheme, newSettings.accentColor);
     window.dispatchEvent(new Event('settings-update'));
   };
@@ -184,6 +200,7 @@ export function SettingsView() {
         </CardContent>
       </Card>
 
+      {/* Hero Profile Section */}
       <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden">
         <CardHeader className="bg-primary/5 pb-8 pt-10">
           <CardTitle className="text-2xl flex items-center gap-2">
@@ -191,7 +208,7 @@ export function SettingsView() {
           </CardTitle>
           <CardDescription>Update your little storyteller's details</CardDescription>
         </CardHeader>
-        <CardContent className="p-8 space-y-6">
+        <CardContent className="p-8 space-y-8">
           <div className="grid grid-cols-4 gap-4">
             <div className="col-span-1 space-y-2">
               <Label className="font-bold">Emoji</Label>
@@ -209,6 +226,32 @@ export function SettingsView() {
                 placeholder="Enter hero name..."
                 className="h-14 rounded-2xl bg-white/50 border-primary/20 text-lg px-6"
               />
+            </div>
+          </div>
+
+          <div className="space-y-4 pt-4">
+            <Label className="font-bold text-lg flex items-center gap-2">
+              <Baby className="h-5 w-5 text-primary" /> Age Group
+            </Label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {AGE_GROUPS.map((age) => {
+                const isSelected = settings.ageGroup === age.id;
+                return (
+                  <button
+                    key={age.id}
+                    onClick={() => setSettings({ ...settings, ageGroup: age.id })}
+                    className={cn(
+                      "flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all pressable",
+                      isSelected 
+                        ? "bg-primary/10 border-primary text-primary" 
+                        : "bg-white/50 border-slate-100 text-slate-400 hover:bg-slate-50"
+                    )}
+                  >
+                    <span className="text-3xl mb-1">{age.emoji}</span>
+                    <span className="font-bold text-xs">{age.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </CardContent>
