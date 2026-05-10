@@ -34,6 +34,7 @@ import { ProfileSettings } from '@/components/ProfileSettings';
 import { AppPreferences } from '@/components/AppPreferences';
 import { SettingsView } from '@/components/SettingsView';
 import { BottomNav } from '@/components/BottomNav';
+import { Onboarding } from '@/components/Onboarding';
 import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/ai-story-generation-flow';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -183,11 +184,21 @@ export default function DashboardPage() {
   const [milestonePopup, setMilestonePopup] = useState<{ name: string; emoji: string; count: number } | null>(null);
   const [bedtimeMode, setBedtimeMode] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingData, setOnboardingData] = useState<any>(null);
 
   useEffect(() => {
     setMounted(true);
     const savedBedtime = localStorage.getItem('wondertales_bedtime') === 'true';
     setBedtimeMode(savedBedtime);
+    
+    const onboardingComplete = localStorage.getItem('onboardingComplete') === 'true';
+    setShowOnboarding(!onboardingComplete);
+    
+    const savedOnboarding = localStorage.getItem('wondertales_onboarding');
+    if (savedOnboarding) {
+      setOnboardingData(JSON.parse(savedOnboarding));
+    }
   }, []);
 
   useEffect(() => {
@@ -229,6 +240,11 @@ export default function DashboardPage() {
             origin: { y: 0.6 }
           });
         }
+      }
+      
+      const savedOnboarding = localStorage.getItem('wondertales_onboarding');
+      if (savedOnboarding) {
+        setOnboardingData(JSON.parse(savedOnboarding));
       }
     };
     window.addEventListener('storage', handleStorageChange);
@@ -293,7 +309,13 @@ export default function DashboardPage() {
 
   if (isUserLoading || !user || !mounted) return null;
 
+  if (showOnboarding) {
+    return <Onboarding onComplete={() => setShowOnboarding(false)} />;
+  }
+
   const userLevel = getLevelInfo(xpData.totalXP);
+  const displayName = onboardingData?.name || profileData?.username?.split(' ')[0] || user.displayName?.split(' ')[0] || 'Hero';
+  const displayAvatar = onboardingData?.avatar || profileData?.avatarUrl;
 
   return (
     <div className={cn(
@@ -346,9 +368,9 @@ export default function DashboardPage() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-10 w-10 p-0 rounded-full ring-2 ring-primary/20 pressable">
                 <Avatar>
-                  <AvatarImage src={profileData?.avatarUrl} />
+                  <AvatarImage src={displayAvatar} />
                   <AvatarFallback className="bg-primary/20 text-primary font-bold">
-                    {(profileData?.username || user.displayName || user.email)?.[0]?.toUpperCase()}
+                    {onboardingData?.avatar || displayName[0]?.toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
               </Button>
@@ -356,7 +378,7 @@ export default function DashboardPage() {
             <DropdownMenuContent align="end" className="w-64 rounded-[2rem] p-4 shadow-2xl border-none bedtime-mode:bg-slate-800">
               <DropdownMenuLabel>
                 <div className="flex flex-col">
-                  <span className="font-bold text-lg">{profileData?.username || user.displayName || 'Hero'}</span>
+                  <span className="font-bold text-lg">{displayName}</span>
                   <span className="text-xs text-muted-foreground">{user.email}</span>
                 </div>
               </DropdownMenuLabel>
@@ -393,7 +415,7 @@ export default function DashboardPage() {
                 <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div>
                     <h1 className="text-4xl font-headline font-bold flex items-center gap-3">
-                      Welcome, {profileData?.username?.split(' ')[0] || user.displayName?.split(' ')[0] || 'Hero'}! {userLevel.emoji}
+                      Welcome, {displayName}! {onboardingData?.avatar && <span className="text-[28px]">{onboardingData.avatar}</span>} {userLevel.emoji}
                     </h1>
                     <p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p>
                   </div>
@@ -405,7 +427,7 @@ export default function DashboardPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800 card-hover">
                     <CardContent className="p-8 flex items-center gap-8 h-full">
-                      <div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-6 rounded-[2.5rem]">
+                      <div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-6 rounded-2.5rem">
                         <Flame className={cn("h-16 w-16 text-orange-500", streakData?.currentStreak && streakData.currentStreak > 0 ? "animate-pulse" : "opacity-40")} />
                       </div>
                       <div>

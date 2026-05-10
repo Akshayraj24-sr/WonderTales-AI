@@ -72,6 +72,31 @@
   }
 }
 
+/* Onboarding Animations */
+@keyframes onboarding-pulse-glow {
+  0%, 100% { text-shadow: 0 0 10px rgba(255,255,255,0.2); transform: scale(1); }
+  50% { text-shadow: 0 0 30px rgba(255,255,255,0.6); transform: scale(1.05); }
+}
+
+.onboarding-logo {
+  animation: onboarding-pulse-glow 3s ease-in-out infinite;
+}
+
+@keyframes float-up {
+  0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.4; }
+  90% { opacity: 0.4; }
+  100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
+}
+
+.floating-emoji {
+  position: absolute;
+  pointer-events: none;
+  animation: float-up var(--duration) linear infinite;
+  animation-delay: var(--delay);
+  left: var(--x);
+}
+
 /* Interaction Polish */
 .pressable {
   @apply transition-all duration-200 cursor-pointer;
@@ -133,7 +158,7 @@
 
 /* Page Transitions */
 .page-transition-wrapper {
-  @apply relative w-full;
+  @apply relative w-full h-full overflow-hidden;
 }
 
 .page-enter {

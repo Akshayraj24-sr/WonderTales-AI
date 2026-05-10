@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -51,12 +51,22 @@ const LANGUAGES = ['English', 'Hindi', 'Kannada', 'Tamil', 'Telugu'];
 const CHARACTER_COUNTS = ['Just the Hero', '2 Brave Friends', 'A Small Journey Group (3-4)', 'A Whole Village/Crew'];
 const SETTINGS = ['Space', 'Forest', 'Ocean', 'Castle', 'City', 'Default'];
 
+// Mapping onboarding moods to story styles
+const MOOD_MAP: Record<string, string> = {
+  Funny: 'Wacky Cartoon',
+  Adventure: 'Royal Kingdom (King/Queen)',
+  Heartwarming: 'Classic Moral Story',
+  Spooky: 'Wacky Cartoon', // Closest default
+};
+
 interface StoryFormProps {
   onSubmit: (data: StoryInput) => void;
   isLoading: boolean;
 }
 
 export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps) {
+  const [onboardingData, setOnboardingData] = useState<any>(null);
+
   const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -69,6 +79,20 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
       setting: 'Default'
     }
   });
+
+  useEffect(() => {
+    const savedOnboarding = localStorage.getItem('wondertales_onboarding');
+    if (savedOnboarding) {
+      const data = JSON.parse(savedOnboarding);
+      setOnboardingData(data);
+      
+      if (data.name) setValue('characterName', data.name);
+      if (data.favoriteMoods?.length > 0) {
+        const preferredStyle = MOOD_MAP[data.favoriteMoods[0]];
+        if (preferredStyle) setValue('storyStyle', preferredStyle);
+      }
+    }
+  }, [setValue]);
 
   const charType = watch('characterType');
   const styleType = watch('storyStyle');
@@ -101,12 +125,12 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading }: StoryFormProps)
 
   const handleMagicSuggestion = () => {
     reset({
-      characterName: 'Sparkle Spark',
-      characterType: CHARACTER_TYPES[0],
-      storyStyle: STORY_STYLES[1],
+      characterName: onboardingData?.name || 'Sparkle Spark',
+      characterType: CHARACTER_TYPES[Math.floor(Math.random() * (CHARACTER_TYPES.length - 1))],
+      storyStyle: STORY_STYLES[Math.floor(Math.random() * (STORY_STYLES.length - 1))],
       language: watch('language'),
       traditionalTheme: 'None',
-      favoriteAnimal: FAVORITE_ANIMALS[2],
+      favoriteAnimal: FAVORITE_ANIMALS[Math.floor(Math.random() * (FAVORITE_ANIMALS.length - 1))],
       characterCount: CHARACTER_COUNTS[0],
       setting: SETTINGS[Math.floor(Math.random() * SETTINGS.length)]
     });
