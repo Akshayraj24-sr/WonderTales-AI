@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useEffect, useState } from 'react';
@@ -30,6 +29,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import type { StoryInput } from '@/ai/flows/ai-story-generation-flow';
 import { CHARACTER_TYPES, STORY_STYLES, FAVORITE_ANIMALS, TRADITIONAL_THEMES, LANGUAGES, CHARACTER_COUNTS, SETTINGS } from '@/lib/constants';
+import { SoundEngine } from '@/lib/sound-engine';
+import { haptic } from '@/lib/haptics';
 
 const schema = z.object({
   characterName: z.string().optional(),
@@ -136,6 +137,8 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
   }, [isAncientMode, setValue]);
 
   const onFinalSubmit = (data: FormValues) => {
+    haptic.tap();
+    SoundEngine.play('tap');
     const finalData: StoryInput = {
       characterName: data.characterName || '',
       characterType: data.characterType === 'Other...' ? data.customCharacterType || 'Adventurer' : data.characterType,
@@ -151,6 +154,8 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
   };
 
   const handleMagicSuggestion = () => {
+    haptic.tap();
+    SoundEngine.play('tap');
     reset({
       characterName: onboardingData?.name || 'Sparkle Spark',
       characterType: CHARACTER_TYPES[Math.floor(Math.random() * (CHARACTER_TYPES.length - 1))],
@@ -185,7 +190,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
           <form onSubmit={handleSubmit(onFinalSubmit)} className="space-y-10">
             <div className="p-8 rounded-[2.5rem] bg-orange-50 border border-orange-100 card-hover">
               <Label className="text-2xl font-headline font-bold flex items-center gap-4 text-orange-600 mb-4"><History className="h-7 w-7" />Explore an Ancient Legend?</Label>
-              <Select value={selectedTheme} onValueChange={(v) => setValue('traditionalTheme', v)}>
+              <Select value={selectedTheme} onValueChange={(v) => { haptic.tap(); SoundEngine.play('tap'); setValue('traditionalTheme', v); }}>
                 <SelectTrigger className="text-lg h-16 rounded-3xl bg-white border-orange-200 px-7 focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Select a legend..." /></SelectTrigger>
                 <SelectContent>{TRADITIONAL_THEMES.map(theme => <SelectItem key={theme} value={theme} className="text-lg py-3">{theme}</SelectItem>)}</SelectContent>
               </Select>
@@ -201,7 +206,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-4">
                     <Label className="text-xl font-bold flex items-center gap-3"><Map className="h-5 w-5 text-green-500" />Choose a Setting</Label>
-                    <Select value={watch('setting')} onValueChange={(v) => setValue('setting', v)}>
+                    <Select value={watch('setting')} onValueChange={(v) => { haptic.tap(); SoundEngine.play('tap'); setValue('setting', v); }}>
                       <SelectTrigger className="h-14 rounded-2xl bg-white focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Where to go?" /></SelectTrigger>
                       <SelectContent>{SETTINGS.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                     </Select>
@@ -209,7 +214,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
 
                   <div className="space-y-4">
                     <Label className="text-xl font-bold flex items-center gap-3"><Stars className="h-5 w-5 text-blue-500" />What type of hero?</Label>
-                    <Select value={charType} onValueChange={(v) => setValue('characterType', v)}>
+                    <Select value={charType} onValueChange={(v) => { haptic.tap(); SoundEngine.play('tap'); setValue('characterType', v); }}>
                       <SelectTrigger className="h-14 rounded-2xl bg-white focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Hero type" /></SelectTrigger>
                       <SelectContent>{CHARACTER_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
                     </Select>
@@ -220,7 +225,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="space-y-4">
                   <Label className="text-xl font-bold flex items-center gap-3"><Languages className="h-5 w-5 text-indigo-500" />Language</Label>
-                  <Select value={watch('language')} onValueChange={(v) => setValue('language', v)}>
+                  <Select value={watch('language')} onValueChange={(v) => { haptic.tap(); SoundEngine.play('tap'); setValue('language', v); }}>
                     <SelectTrigger className="h-14 rounded-2xl bg-white focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Language" /></SelectTrigger>
                     <SelectContent>{LANGUAGES.map(l => <SelectItem key={l} value={l}>{l}</SelectItem>)}</SelectContent>
                   </Select>
@@ -229,7 +234,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
                 {!isAncientMode && (
                   <div className="space-y-4">
                     <Label className="text-xl font-bold flex items-center gap-3"><Dog className="h-5 w-5 text-purple-500" />Companion</Label>
-                    <Select value={favAnimal} onValueChange={(v) => setValue('favoriteAnimal', v)}>
+                    <Select value={favAnimal} onValueChange={(v) => { haptic.tap(); SoundEngine.play('tap'); setValue('favoriteAnimal', v); }}>
                       <SelectTrigger className="h-14 rounded-2xl bg-white focus:ring-2 focus:ring-primary/20"><SelectValue placeholder="Companion" /></SelectTrigger>
                       <SelectContent>{FAVORITE_ANIMALS.map(p => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
                     </Select>
@@ -247,3 +252,4 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
     </motion.div>
   );
 }
+

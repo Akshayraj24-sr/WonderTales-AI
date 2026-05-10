@@ -8,6 +8,8 @@ import { Card } from '@/components/ui/card';
 import { generateStoryQuiz, type StoryQuizOutput } from '@/ai/flows/ai-story-quiz-flow';
 import { cn } from '@/lib/utils';
 import { addXP } from '@/lib/xp';
+import { haptic } from '@/lib/haptics';
+import { SoundEngine } from '@/lib/sound-engine';
 
 interface StoryQuizProps {
   fullStoryText: string;
@@ -31,23 +33,33 @@ export function StoryQuiz({ fullStoryText, onComplete }: StoryQuizProps) {
         setLoading(false);
       } catch (error) {
         console.error("Failed to load quiz", error);
-        // Fallback or error handling could go here
       }
     }
     loadQuiz();
   }, [fullStoryText]);
 
-  const handleIntroFinish = () => setPhase('quiz');
+  const handleIntroFinish = () => {
+    haptic.tap();
+    SoundEngine.play('tap');
+    setPhase('quiz');
+  };
 
   const handleAnswer = (index: number) => {
     if (selectedIdx !== null) return;
     setSelectedIdx(index);
+    haptic.tap();
+    
     if (index === questions![currentIdx].correct_index) {
       setScore(prev => prev + 1);
+      SoundEngine.play('tap');
+    } else {
+      SoundEngine.play('error');
     }
   };
 
   const handleNext = () => {
+    haptic.tap();
+    SoundEngine.play('tap');
     if (currentIdx < questions!.length - 1) {
       setCurrentIdx(prev => prev + 1);
       setSelectedIdx(null);
@@ -57,11 +69,13 @@ export function StoryQuiz({ fullStoryText, onComplete }: StoryQuizProps) {
   };
 
   const handleFinish = () => {
+    haptic.tap();
     let xp = 5;
     if (score === 3) xp = 30;
     else if (score === 2) xp = 20;
     else if (score === 1) xp = 10;
 
+    SoundEngine.play('xp');
     addXP(xp);
     window.dispatchEvent(new Event('xp-update'));
     onComplete(score, xp);
@@ -228,3 +242,4 @@ export function StoryQuiz({ fullStoryText, onComplete }: StoryQuizProps) {
     </div>
   );
 }
+

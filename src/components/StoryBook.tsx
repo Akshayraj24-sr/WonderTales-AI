@@ -33,7 +33,7 @@ import { useUser, useFirestore } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { updateStreak, getStreakData } from '@/lib/streak';
 import { addXP, isNewMood, updateUsedMood, getLevelInfo, getXPData } from '@/lib/xp';
-import { playLevelUpSound } from '@/lib/audio-utils';
+import { SoundEngine } from '@/lib/sound-engine';
 import { StoryQuiz } from './StoryQuiz';
 import { haptic } from '@/lib/haptics';
 import { generateShareImage, generateStoryPdf, copyStoryToClipboard } from '@/lib/export-utils';
@@ -92,6 +92,8 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     if (isLastPage && !xpGrantedRef.current) {
       xpGrantedRef.current = true;
       haptic.completion();
+      SoundEngine.play('success');
+      
       const { newStreak } = updateStreak();
       const currentMood = input.storyStyle || 'None';
       const moodIsNew = isNewMood(currentMood);
@@ -99,6 +101,8 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
       let baseXP = 50;
       let streakBonus = newStreak > 0 ? 20 : 0;
       let moodBonus = moodIsNew ? 15 : 0;
+      
+      if (newStreak > 0) SoundEngine.play('streak');
       
       updateUsedMood(currentMood);
       const { leveledUp, newLevel } = addXP(baseXP + streakBonus + moodBonus);
@@ -113,6 +117,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
       toasts.forEach((t, i) => {
         setTimeout(() => {
           setXpToasts(prev => [...prev, t]);
+          SoundEngine.play('xp');
           setTimeout(() => {
             setXpToasts(prev => prev.filter(x => x.id !== t.id));
           }, 2500);
@@ -122,8 +127,8 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
       if (leveledUp) {
         setTimeout(() => {
           haptic.success();
+          SoundEngine.play('levelUp');
           setShowLevelUp({ emoji: newLevel.emoji, name: newLevel.name });
-          playLevelUpSound();
           if (typeof window !== 'undefined' && (window as any).confetti) {
             (window as any).confetti({
               particleCount: 200,
@@ -153,6 +158,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     if (currentPage < story.chapters.length - 1) {
       if (e) createSparkles(e.clientX, e.clientY);
       haptic.tap();
+      SoundEngine.play('pageFlip');
       setIsFlipping(true);
       setTimeout(() => {
         setCurrentPage(p => p + 1);
@@ -166,6 +172,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     if (currentPage > 0) {
       if (e) createSparkles(e.clientX, e.clientY);
       haptic.tap();
+      SoundEngine.play('pageFlip');
       setIsFlipping(true);
       setTimeout(() => {
         setCurrentPage(p => p - 1);
@@ -190,6 +197,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     if (!user || !db) return;
     setIsSaving(true);
     haptic.tap();
+    SoundEngine.play('tap');
     try {
       const storyId = existingStoryId || crypto.randomUUID();
       const storyRef = doc(db, 'users', user.uid, 'childProfiles', 'default', 'stories', storyId);
@@ -230,6 +238,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
 
   const handleFinish = () => {
     haptic.tap();
+    SoundEngine.play('tap');
     if (bedtimeMode) {
       setShowBedtimeFinish(true);
     } else {
@@ -239,6 +248,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
 
   const handleSpeak = () => {
     haptic.tap();
+    SoundEngine.play('tap');
     if (speaking) {
       stop();
     } else {
@@ -248,11 +258,13 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
 
   const handleStartQuiz = () => {
     haptic.tap();
+    SoundEngine.play('tap');
     setQuizPhase(true);
   };
 
   const handleQuizComplete = (score: number, xp: number) => {
     setQuizPhase(false);
+    SoundEngine.play('success');
     toast({
       title: score === 3 ? "Perfect Quiz Score!" : "Quiz Complete!",
       description: `You earned +${xp} XP bonus!`,
@@ -260,6 +272,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     setXpToasts(prev => [...prev, { id: `quiz-${Date.now()}`, text: `+${xp} Quiz Bonus 🧠` }]);
     if (score === 3) {
       haptic.success();
+      SoundEngine.play('badge');
       if (typeof window !== 'undefined' && (window as any).confetti) {
         (window as any).confetti({
           particleCount: 150,
@@ -272,18 +285,21 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
 
   const handleShareImage = () => {
     haptic.tap();
+    SoundEngine.play('tap');
     generateShareImage(story, input, displayName, displayAvatar, userLevel);
     toast({ title: "Story card saved! Share it with family 💜" });
   };
 
   const handleDownloadPdf = () => {
     haptic.tap();
+    SoundEngine.play('tap');
     generateStoryPdf(story, displayName, displayAvatar, userLevel);
     toast({ title: "Magical PDF created! 📚" });
   };
 
   const handleCopyText = () => {
     haptic.tap();
+    SoundEngine.play('tap');
     copyStoryToClipboard(story).then((success) => {
       if (success) toast({ title: "Story copied to clipboard! 📋" });
     });
@@ -333,7 +349,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
               <h2 className="text-3xl font-headline font-bold text-accent mb-4">Level Up! 🎉</h2>
               <div className="text-[80px] mb-6 leading-none">{showLevelUp.emoji}</div>
               <p className="text-2xl font-bold text-primary mb-8">{showLevelUp.name}</p>
-              <Button onClick={() => setShowLevelUp(null)} className="w-full rounded-full h-14 text-lg font-bold bg-accent pressable">Keep Reading!</Button>
+              <Button onClick={() => { haptic.tap(); SoundEngine.play('tap'); setShowLevelUp(null); }} className="w-full rounded-full h-14 text-lg font-bold bg-accent pressable">Keep Reading!</Button>
             </motion.div>
           </div>
         )}
@@ -481,12 +497,12 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
             </AnimatePresence>
 
             <div className="absolute top-1/2 -translate-y-1/2 -left-4 lg:-left-12 hidden md:block">
-              <Button variant="secondary" size="icon" onClick={handlePrev} disabled={currentPage === 0 || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
+              <Button variant="secondary" size="icon" onClick={(e) => handlePrev(e)} disabled={currentPage === 0 || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
                 <ChevronLeft className="h-8 w-8" />
               </Button>
             </div>
             <div className="absolute top-1/2 -translate-y-1/2 -right-4 lg:-right-12 hidden md:block">
-              <Button variant="secondary" size="icon" onClick={handleNext} disabled={isLastPage || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
+              <Button variant="secondary" size="icon" onClick={(e) => handleNext(e)} disabled={isLastPage || isFlipping} className="h-16 w-16 rounded-full shadow-xl bg-white bedtime-mode:bg-slate-800 border-4 border-white bedtime-mode:border-slate-800 pressable">
                 <ChevronRight className="h-8 w-8" />
               </Button>
             </div>
@@ -496,3 +512,4 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     </div>
   );
 }
+

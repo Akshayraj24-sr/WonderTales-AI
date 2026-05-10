@@ -25,7 +25,9 @@ import {
   RefreshCw,
   Heart,
   Share2,
-  Play
+  Play,
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -60,6 +62,7 @@ import { generateRecommendations, Recommendation, trackStoryCreation } from '@/l
 import { CHAR_EMOJI_MAP, MOOD_GRADIENTS } from '@/lib/constants';
 import { haptic } from '@/lib/haptics';
 import { generateShareImage } from '@/lib/export-utils';
+import { SoundEngine } from '@/lib/sound-engine';
 
 const SETTING_THEMES: Record<string, { gradient: string; emojis: string[] }> = {
   Space: { gradient: "from-[#0D0D2B] to-[#4A0080]", emojis: ["🚀", "🪐", "⭐", "🛸", "☄️", "👽", "🛰️"] },
@@ -268,6 +271,7 @@ export default function DashboardPage() {
   const [xpData, setXpData] = useState({ totalXP: 0 });
   const [milestonePopup, setMilestonePopup] = useState<{ name: string; emoji: string; count: number } | null>(null);
   const [bedtimeMode, setBedtimeMode] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [mounted, setMounted] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingData, setOnboardingData] = useState<any>(null);
@@ -285,6 +289,8 @@ export default function DashboardPage() {
     setMounted(true);
     const savedBedtime = localStorage.getItem('wondertales_bedtime') === 'true';
     setBedtimeMode(savedBedtime);
+    
+    setSoundEnabled(SoundEngine.enabled);
     
     const onboardingComplete = localStorage.getItem('onboardingComplete') === 'true';
     setShowOnboarding(!onboardingComplete);
@@ -331,6 +337,7 @@ export default function DashboardPage() {
       const m = MILESTONES[data.currentStreak as keyof typeof MILESTONES];
       if (m) {
         haptic.success();
+        SoundEngine.play('badge');
         setMilestonePopup({ ...m, count: data.currentStreak });
         if (typeof window !== 'undefined' && (window as any).confetti) {
           (window as any).confetti({
@@ -382,11 +389,13 @@ export default function DashboardPage() {
 
   const handleLogout = () => {
     haptic.tap();
+    SoundEngine.play('tap');
     signOut(auth);
   };
 
   const handleGenerateStory = async (input: StoryInput) => {
     haptic.tap();
+    SoundEngine.play('tap');
     setIsLoadingStory(true);
     try {
       trackStoryCreation(input.storyStyle || 'Default', (input as any).setting || 'Default', input.characterType);
@@ -404,6 +413,7 @@ export default function DashboardPage() {
 
   const handleContinueStory = (story: any) => {
     haptic.tap();
+    SoundEngine.play('tap');
     setCurrentStory({
       title: story.title,
       summary: story.summary,
@@ -416,6 +426,7 @@ export default function DashboardPage() {
 
   const handleDeleteStory = (storyId: string) => {
     if (!user || !db) return;
+    SoundEngine.play('tap');
     const storyRef = doc(db, 'users', user.uid, 'childProfiles', 'default', 'stories', storyId);
     deleteDocumentNonBlocking(storyRef);
     toast({
@@ -427,6 +438,7 @@ export default function DashboardPage() {
   const handleActionSheetChoice = (action: string) => {
     if (!activeActionStory) return;
     haptic.tap();
+    SoundEngine.play('tap');
     switch (action) {
       case 'delete':
         handleDeleteStory(activeActionStory.id);
@@ -466,6 +478,7 @@ export default function DashboardPage() {
     if (view === 'hub' && pullValue.get() > 80) {
       setIsRefreshing(true);
       haptic.tap();
+      SoundEngine.play('streak');
       refreshData();
       setTimeout(() => setIsRefreshing(false), 1000);
     }
@@ -474,6 +487,7 @@ export default function DashboardPage() {
 
   const handleUseRecommendation = (rec: Recommendation) => {
     haptic.tap();
+    SoundEngine.play('tap');
     setPrefillData({
       storyStyle: rec.mood,
       characterType: rec.characterType,
@@ -484,7 +498,22 @@ export default function DashboardPage() {
 
   const handleShuffleRecs = () => {
     haptic.tap();
+    SoundEngine.play('tap');
     setRecommendations(generateRecommendations());
+  };
+
+  const toggleSound = () => {
+    const newState = !soundEnabled;
+    setSoundEnabled(newState);
+    SoundEngine.setEnabled(newState);
+    if (newState) SoundEngine.play('tap');
+    haptic.tap();
+  };
+
+  const handleViewChange = (v: DashboardView) => {
+    haptic.tap();
+    SoundEngine.play('tap');
+    setView(v);
   };
 
   if (isUserLoading || !user || !mounted) return null;
@@ -550,7 +579,11 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" className="rounded-full pressable" onClick={() => { haptic.tap(); setBedtimeMode(!bedtimeMode); }}>
+          <Button variant="ghost" size="icon" className="rounded-full pressable" onClick={toggleSound} title={soundEnabled ? "Mute" : "Enable Sound"}>
+            {soundEnabled ? <Volume2 className="h-6 w-6 text-primary" /> : <VolumeX className="h-6 w-6 text-slate-400" />}
+          </Button>
+
+          <Button variant="ghost" size="icon" className="rounded-full pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setBedtimeMode(!bedtimeMode); }}>
             {bedtimeMode ? <Sun className="h-6 w-6 text-yellow-400" /> : <Moon className="h-6 w-6 text-slate-500" />}
           </Button>
           
@@ -573,7 +606,7 @@ export default function DashboardPage() {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator className="my-2" />
-              <DropdownMenuItem className="rounded-xl h-10 pressable" onClick={() => { haptic.tap(); setView('profile'); }}>Parent Profile</DropdownMenuItem>
+              <DropdownMenuItem className="rounded-xl h-10 pressable" onClick={() => handleViewChange('profile')}>Parent Profile</DropdownMenuItem>
               <DropdownMenuSeparator className="my-2" />
               <DropdownMenuItem onClick={handleLogout} className="text-destructive rounded-xl h-10 focus:bg-destructive/10 pressable">
                 <LogOut className="h-4 w-4 mr-2" /> Logout
@@ -632,7 +665,7 @@ export default function DashboardPage() {
                     </h1>
                     <p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p>
                   </div>
-                  <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => { haptic.tap(); setPrefillData(null); setView('creator'); }}>
+                  <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setPrefillData(null); setView('creator'); }}>
                     <Plus className="h-6 w-6" /> Create New Tale
                   </Button>
                 </header>
@@ -721,7 +754,7 @@ export default function DashboardPage() {
                     <h2 className="text-2xl font-headline font-bold flex items-center gap-2">
                       <Library className="h-6 w-6 text-primary" /> Your Recent Adventures
                     </h2>
-                    <Button variant="link" className="font-bold text-primary pressable" onClick={() => { haptic.tap(); setView('library'); }}>
+                    <Button variant="link" className="font-bold text-primary pressable" onClick={() => handleViewChange('library')}>
                       Full Library <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
@@ -770,7 +803,7 @@ export default function DashboardPage() {
                     <div className="col-span-full py-20 text-center glass rounded-[2.5rem]">
                       <Library className="h-16 w-16 text-slate-200 mx-auto mb-4" />
                       <h3 className="text-2xl font-bold">Your library is empty</h3>
-                      <Button onClick={() => { haptic.tap(); setView('creator'); }} className="mt-4 rounded-full px-8 pressable">Create First Tale</Button>
+                      <Button onClick={() => handleViewChange('creator')} className="mt-4 rounded-full px-8 pressable">Create First Tale</Button>
                     </div>
                   )}
                 </div>
@@ -809,7 +842,7 @@ export default function DashboardPage() {
 
             {view === 'creator' && (
               <motion.div key="creator" className="page-active">
-                <Button variant="ghost" className="font-bold gap-2 mb-6 pressable" onClick={() => { haptic.tap(); setView('hub'); }}>
+                <Button variant="ghost" className="font-bold gap-2 mb-6 pressable" onClick={() => handleViewChange('hub')}>
                   <ChevronRight className="h-4 w-4 rotate-180" /> Back to Hub
                 </Button>
                 <StoryForm onSubmit={handleGenerateStory} isLoading={isLoadingStory} prefill={prefillData} />
@@ -821,14 +854,14 @@ export default function DashboardPage() {
                 <StoryBook 
                   story={currentStory} 
                   input={currentInput!} 
-                  onReset={() => { haptic.tap(); setView('hub'); }}
+                  onReset={() => handleViewChange('hub')}
                   existingStoryId={currentStoryId}
                   bedtimeMode={bedtimeMode}
                 />
               </motion.div>
             )}
 
-            {view === 'profile' && <motion.div key="profile" className="page-active"><ProfileSettings onBack={() => { haptic.tap(); setView('hub'); }} /></motion.div>}
+            {view === 'profile' && <motion.div key="profile" className="page-active"><ProfileSettings onBack={() => handleViewChange('hub')} /></motion.div>}
           </AnimatePresence>
         </div>
       </main>
@@ -836,10 +869,11 @@ export default function DashboardPage() {
       {view !== 'reader' && (
         <BottomNav 
           currentView={['hub', 'library', 'achievements', 'settings'].includes(view) ? view as any : 'hub'} 
-          onViewChange={(v) => { haptic.tap(); setView(v); }}
+          onViewChange={(v) => handleViewChange(v as any)}
           isBedtime={bedtimeMode}
         />
       )}
     </div>
   );
 }
+
