@@ -1,20 +1,17 @@
 
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Plus, 
   BookOpen, 
-  Trophy, 
   Activity, 
   LogOut, 
   PlusCircle,
   Sparkles,
   ChevronRight,
-  UserCircle,
   Menu,
-  Ghost,
   Star,
   Library,
   Flame,
@@ -26,16 +23,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc, useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
-import { useAuth } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { StoryForm } from '@/components/StoryForm';
 import { StoryBook } from '@/components/StoryBook';
 import { ProfileSettings } from '@/components/ProfileSettings';
 import { AppPreferences } from '@/components/AppPreferences';
 import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/ai-story-generation-flow';
-import { collection, query, orderBy, limit, doc, where, Timestamp } from 'firebase/firestore';
+import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { getStreakData, type StreakData } from '@/lib/streak';
 import { getXPData, getLevelInfo } from '@/lib/xp';
@@ -77,16 +73,18 @@ function StoryCoverCard({ story, onClick }: { story: any; onClick: () => void })
   const setting = story.input?.setting || 'Default';
   const theme = SETTING_THEMES[setting] || SETTING_THEMES.Default;
   
-  // Deterministic "random" positions based on story ID
-  const getPosition = (index: number) => {
-    const seed = story.id.charCodeAt(index % story.id.length);
-    return {
-      left: `${(seed * 7) % 80 + 10}%`,
-      top: `${(seed * 13) % 60 + 10}%`,
-      delay: `${(seed % 5)}s`,
-      duration: `${3 + (seed % 3)}s`
-    };
-  };
+  const emojiPositions = useMemo(() => {
+    return theme.emojis.slice(0, 5).map((emoji, i) => {
+      const seed = story.id.charCodeAt(i % story.id.length);
+      return {
+        emoji,
+        left: `${(seed * 7) % 80 + 10}%`,
+        top: `${(seed * 13) % 60 + 10}%`,
+        delay: `${(seed % 5)}s`,
+        duration: `${3 + (seed % 3)}s`
+      };
+    });
+  }, [story.id, theme.emojis]);
 
   return (
     <Card 
@@ -102,20 +100,17 @@ function StoryCoverCard({ story, onClick }: { story: any; onClick: () => void })
       </div>
 
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        {theme.emojis.slice(0, 5).map((emoji, i) => {
-          const pos = getPosition(i);
-          return (
-            <motion.div
-              key={i}
-              className="absolute text-2xl"
-              style={{ left: pos.left, top: pos.top }}
-              animate={{ y: [0, -6, 0] }}
-              transition={{ duration: parseFloat(pos.duration), repeat: Infinity, delay: parseFloat(pos.delay) }}
-            >
-              {emoji}
-            </motion.div>
-          );
-        })}
+        {emojiPositions.map((pos, i) => (
+          <motion.div
+            key={i}
+            className="absolute text-2xl"
+            style={{ left: pos.left, top: pos.top }}
+            animate={{ y: [0, -6, 0] }}
+            transition={{ duration: parseFloat(pos.duration), repeat: Infinity, delay: parseFloat(pos.delay) }}
+          >
+            {pos.emoji}
+          </motion.div>
+        ))}
       </div>
 
       <div className="absolute bottom-0 left-0 right-0 p-3 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
@@ -137,13 +132,76 @@ function StoryCoverCard({ story, onClick }: { story: any; onClick: () => void })
   );
 }
 
+function NavItems({ setView, setIsNavOpen }: { setView: (v: any) => void, setIsNavOpen: (o: boolean) => void }) {
+  const items = [
+    { id: 'hub', label: 'Dashboard', icon: Activity },
+    { id: 'creator', label: 'Create Story', icon: PlusCircle },
+    { id: 'library', label: 'The Great Library', icon: Library },
+    { id: 'history', label: 'History (7d)', icon: History },
+    { id: 'achievements', label: 'Achievements', icon: Medal },
+  ] as const;
+
+  return (
+    <div className="flex flex-col gap-2 mt-8">
+      {items.map((item) => (
+        <Button 
+          key={item.id}
+          variant="ghost" 
+          className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" 
+          onClick={() => { setView(item.id); setIsNavOpen(false); }}
+        >
+          <item.icon className="h-5 w-5" /> {item.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
+function StarsBackground() {
+  const [stars, setStars] = useState<{ left: string; top: string; size: string; duration: string; delay: string }[]>([]);
+
+  useEffect(() => {
+    const newStars = Array.from({ length: 50 }).map(() => ({
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      size: `${Math.random() * 3}px`,
+      duration: `${2 + Math.random() * 2}s`,
+      delay: `${Math.random() * 5}s`
+    }));
+    setStars(newStars);
+  }, []);
+
+  return (
+    <div className="fixed inset-0 pointer-events-none z-0">
+      {stars.map((star, i) => (
+        <div 
+          key={i}
+          className="star"
+          style={{
+            left: star.left,
+            top: star.top,
+            width: star.size,
+            height: star.size,
+            '--duration': star.duration,
+            '--delay': star.delay
+          } as any}
+        />
+      ))}
+      <div className="shooting-star" style={{ top: '20%', right: '10%' }} />
+      <div className="shooting-star" style={{ top: '60%', right: '30%', animationDelay: '4s' }} />
+    </div>
+  );
+}
+
+type DashboardView = 'hub' | 'creator' | 'reader' | 'profile' | 'preferences' | 'history' | 'achievements' | 'library';
+
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
   const auth = useAuth();
   const db = useFirestore();
   const router = useRouter();
   
-  const [view, setView] = useState<'hub' | 'creator' | 'reader' | 'profile' | 'preferences' | 'history' | 'achievements' | 'library'>('hub');
+  const [view, setView] = useState<DashboardView>('hub');
   const [currentStory, setCurrentStory] = useState<StoryOutput | null>(null);
   const [currentInput, setCurrentInput] = useState<StoryInput | null>(null);
   const [currentStoryId, setCurrentStoryId] = useState<string | undefined>(undefined);
@@ -153,20 +211,23 @@ export default function DashboardPage() {
   const [xpData, setXpData] = useState({ totalXP: 0 });
   const [milestonePopup, setMilestonePopup] = useState<{ name: string; emoji: string; count: number } | null>(null);
   const [bedtimeMode, setBedtimeMode] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const savedBedtime = localStorage.getItem('wondertales_bedtime') === 'true';
     setBedtimeMode(savedBedtime);
   }, []);
 
   useEffect(() => {
+    if (!mounted) return;
     if (bedtimeMode) {
       document.body.classList.add('bedtime-mode');
     } else {
       document.body.classList.remove('bedtime-mode');
     }
     localStorage.setItem('wondertales_bedtime', bedtimeMode.toString());
-  }, [bedtimeMode]);
+  }, [bedtimeMode, mounted]);
 
   const userDocRef = useMemoFirebase(() => {
     if (!user || !db) return null;
@@ -175,12 +236,14 @@ export default function DashboardPage() {
   const { data: profileData } = useDoc(userDocRef);
 
   useEffect(() => {
-    setStreakData(getStreakData());
-    setXpData(getXPData());
-  }, [view]);
+    if (mounted) {
+      setStreakData(getStreakData());
+      setXpData(getXPData());
+    }
+  }, [view, mounted]);
 
-  // Check for newly reached milestones
   useEffect(() => {
+    if (!mounted) return;
     const handleStorageChange = () => {
       const data = getStreakData();
       setStreakData(data);
@@ -200,9 +263,8 @@ export default function DashboardPage() {
     window.addEventListener('storage', handleStorageChange);
     if (view === 'hub') handleStorageChange();
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, [view]);
+  }, [view, mounted]);
 
-  // Recent stories for the hub (Latest 10)
   const latestStoriesQuery = useMemoFirebase(() => {
     if (!user || !db) return null;
     return query(
@@ -213,7 +275,6 @@ export default function DashboardPage() {
   }, [user, db]);
   const { data: recentStories } = useCollection(latestStoriesQuery);
 
-  // Full Library query
   const allStoriesQuery = useMemoFirebase(() => {
     if (!user || !db) return null;
     return query(
@@ -259,40 +320,9 @@ export default function DashboardPage() {
     setView('reader');
   };
 
-  if (isUserLoading || !user) return null;
+  if (isUserLoading || !user || !mounted) return null;
 
   const userLevel = getLevelInfo(xpData.totalXP);
-
-  const NavItems = () => (
-    <>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('hub'); setIsNavOpen(false); }}><Activity className="h-5 w-5" /> Dashboard</Button>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('creator'); setIsNavOpen(false); }}><PlusCircle className="h-5 w-5" /> Create Story</Button>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('library'); setIsNavOpen(false); }}><Library className="h-5 w-5" /> The Great Library</Button>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('history'); setIsNavOpen(false); }}><History className="h-5 w-5" /> History (7d)</Button>
-      <Button variant="ghost" className="justify-start gap-3 h-12 rounded-xl text-lg font-bold" onClick={() => { setView('achievements'); setIsNavOpen(false); }}><Medal className="h-5 w-5" /> Achievements</Button>
-    </>
-  );
-
-  const StarsBackground = () => (
-    <div className="fixed inset-0 pointer-events-none z-0">
-      {Array.from({ length: 50 }).map((_, i) => (
-        <div 
-          key={i}
-          className="star"
-          style={{
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-            width: `${Math.random() * 3}px`,
-            height: `${Math.random() * 3}px`,
-            '--duration': `${2 + Math.random() * 2}s`,
-            '--delay': `${Math.random() * 5}s`
-          } as any}
-        />
-      ))}
-      <div className="shooting-star" style={{ top: '20%', right: '10%' }} />
-      <div className="shooting-star" style={{ top: '60%', right: '30%', animationDelay: '4s' }} />
-    </div>
-  );
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-hidden bg-background">
@@ -332,7 +362,7 @@ export default function DashboardPage() {
                   <Sparkles className="h-8 w-8 text-primary" /> WonderTales
                 </SheetTitle>
               </SheetHeader>
-              <nav className="flex flex-col gap-2 mt-8"><NavItems /></nav>
+              <NavItems setView={setView} setIsNavOpen={setIsNavOpen} />
             </SheetContent>
           </Sheet>
           <span className="text-2xl font-headline font-bold text-accent hidden md:inline">WonderTales</span>
