@@ -20,12 +20,13 @@ import {
   Sun,
   Trophy,
   Loader2,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc, useAuth } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc, useAuth, deleteDocumentNonBlocking } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { StoryForm } from '@/components/StoryForm';
@@ -50,6 +51,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useToast } from '@/hooks/use-toast';
 
 const SETTING_THEMES: Record<string, { gradient: string; emojis: string[] }> = {
   Space: { gradient: "from-[#0D0D2B] to-[#4A0080]", emojis: ["🚀", "🪐", "⭐", "🛸", "☄️", "👽", "🛰️"] },
@@ -67,7 +69,7 @@ const MILESTONES = {
   30: { name: 'Legend', emoji: '👑' },
 };
 
-function StoryCoverCard({ story, onClick }: { story: any; onClick: () => void }) {
+function StoryCoverCard({ story, onClick, onDelete }: { story: any; onClick: () => void; onDelete?: (e: React.MouseEvent) => void }) {
   const setting = story.input?.setting || 'Default';
   const theme = SETTING_THEMES[setting] || SETTING_THEMES.Default;
   
@@ -93,6 +95,19 @@ function StoryCoverCard({ story, onClick }: { story: any; onClick: () => void })
       )}
       onClick={onClick}
     >
+      {onDelete && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(e);
+          }}
+          className="absolute top-2 left-2 z-30 p-1.5 bg-black/20 hover:bg-red-500/80 text-white rounded-full opacity-0 group-hover:opacity-100 transition-all duration-200"
+          title="Delete Story"
+        >
+          <Trash2 className="h-3 w-3" />
+        </button>
+      )}
+
       <div className="absolute top-1 right-1 z-20">
         <Sparkles className="h-4 w-4 text-yellow-300 opacity-60 group-hover:opacity-100" />
       </div>
@@ -173,6 +188,7 @@ export default function DashboardPage() {
   const auth = useAuth();
   const db = useFirestore();
   const router = useRouter();
+  const { toast } = useToast();
   
   const [view, setView] = useState<DashboardView>('hub');
   const [currentStory, setCurrentStory] = useState<StoryOutput | null>(null);
@@ -305,6 +321,16 @@ export default function DashboardPage() {
     setCurrentInput(story.input);
     setCurrentStoryId(story.id);
     setView('reader');
+  };
+
+  const handleDeleteStory = (storyId: string) => {
+    if (!user || !db) return;
+    const storyRef = doc(db, 'users', user.uid, 'childProfiles', 'default', 'stories', storyId);
+    deleteDocumentNonBlocking(storyRef);
+    toast({
+      title: "Story Removed",
+      description: "The story has been removed from your library.",
+    });
   };
 
   if (isUserLoading || !user || !mounted) return null;
@@ -462,7 +488,8 @@ export default function DashboardPage() {
                         <StoryCoverCard 
                           key={story.id} 
                           story={story} 
-                          onClick={() => handleContinueStory(story)} 
+                          onClick={() => handleContinueStory(story)}
+                          onDelete={() => handleDeleteStory(story.id)}
                         />
                       )) : (
                         <div className="h-[190px] w-full glass rounded-[2rem] flex flex-col items-center justify-center text-center p-8 border-dashed border-2">
@@ -490,7 +517,8 @@ export default function DashboardPage() {
                     <StoryCoverCard 
                       key={story.id} 
                       story={story} 
-                      onClick={() => handleContinueStory(story)} 
+                      onClick={() => handleContinueStory(story)}
+                      onDelete={() => handleDeleteStory(story.id)}
                     />
                   )) : (
                     <div className="col-span-full py-20 text-center glass rounded-[2.5rem]">
