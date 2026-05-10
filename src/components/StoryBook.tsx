@@ -32,7 +32,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { updateStreak, getStreakData } from '@/lib/streak';
-import { addXP, isNewMood, updateUsedMood, getLevelInfo } from '@/lib/xp';
+import { addXP, isNewMood, updateUsedMood, getLevelInfo, getXPData } from '@/lib/xp';
 import { playLevelUpSound } from '@/lib/audio-utils';
 import { StoryQuiz } from './StoryQuiz';
 import { haptic } from '@/lib/haptics';
