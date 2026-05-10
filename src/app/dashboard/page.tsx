@@ -59,6 +59,7 @@ import { useToast } from '@/hooks/use-toast';
 import { generateRecommendations, Recommendation, trackStoryCreation } from '@/lib/recommendations';
 import { CHAR_EMOJI_MAP, MOOD_GRADIENTS } from '@/lib/constants';
 import { haptic } from '@/lib/haptics';
+import { generateShareImage } from '@/lib/export-utils';
 
 const SETTING_THEMES: Record<string, { gradient: string; emojis: string[] }> = {
   Space: { gradient: "from-[#0D0D2B] to-[#4A0080]", emojis: ["🚀", "🪐", "⭐", "🛸", "☄️", "👽", "🛰️"] },
@@ -437,7 +438,19 @@ export default function DashboardPage() {
         toast({ title: "Updated Favorites", description: "Saved to your special collection!" });
         break;
       case 'share':
-        toast({ title: "Sharing Magic", description: "Image report generated! ✨" });
+        if (activeActionStory) {
+          const stats = getXPData();
+          const level = getLevelInfo(stats.totalXP);
+          const onboarding = JSON.parse(localStorage.getItem('wondertales_onboarding') || '{}');
+          generateShareImage(
+            activeActionStory, 
+            activeActionStory.input, 
+            onboarding.name || 'Hero', 
+            onboarding.avatar || '🌟', 
+            level
+          );
+          toast({ title: "Sharing Magic", description: "Image card generated! ✨" });
+        }
         break;
     }
     setActiveActionStory(null);

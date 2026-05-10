@@ -62,6 +62,14 @@ export default function RootLayout({
           src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js" 
           strategy="lazyOnload"
         />
+        <Script 
+          src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"
+          strategy="lazyOnload"
+        />
+        <Script 
+          src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+          strategy="lazyOnload"
+        />
       </body>
     </html>
   );

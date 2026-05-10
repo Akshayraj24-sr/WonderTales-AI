@@ -18,7 +18,10 @@ import {
   Brain,
   Clock,
   ArrowLeft,
-  ArrowRight
+  ArrowRight,
+  Share2,
+  BookOpen,
+  Copy
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,6 +36,7 @@ import { addXP, isNewMood, updateUsedMood, getLevelInfo } from '@/lib/xp';
 import { playLevelUpSound } from '@/lib/audio-utils';
 import { StoryQuiz } from './StoryQuiz';
 import { haptic } from '@/lib/haptics';
+import { generateShareImage, generateStoryPdf, copyStoryToClipboard } from '@/lib/export-utils';
 
 interface StoryBookProps {
   story: StoryOutput;
@@ -59,6 +63,13 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   const { toast } = useToast();
   const { user } = useUser();
   const db = useFirestore();
+
+  // Get user details for export
+  const xpStats = getXPData();
+  const userLevel = getLevelInfo(xpStats.totalXP);
+  const onboardingData = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('wondertales_onboarding') || '{}') : {};
+  const displayName = onboardingData.name || 'Hero';
+  const displayAvatar = onboardingData.avatar || '🌟';
 
   useEffect(() => {
     const saved = localStorage.getItem('wondertales_settings');
@@ -259,6 +270,25 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     }
   };
 
+  const handleShareImage = () => {
+    haptic.tap();
+    generateShareImage(story, input, displayName, displayAvatar, userLevel);
+    toast({ title: "Story card saved! Share it with family 💜" });
+  };
+
+  const handleDownloadPdf = () => {
+    haptic.tap();
+    generateStoryPdf(story, displayName, displayAvatar, userLevel);
+    toast({ title: "Magical PDF created! 📚" });
+  };
+
+  const handleCopyText = () => {
+    haptic.tap();
+    copyStoryToClipboard(story).then((success) => {
+      if (success) toast({ title: "Story copied to clipboard! 📋" });
+    });
+  };
+
   const fullStoryText = story.chapters.map(c => c.story_text).join(' ');
 
   const textClass = cn(
@@ -387,6 +417,19 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
                                 </button>
                               ))}
                             </div>
+
+                            <div className="grid grid-cols-2 gap-2 pt-2">
+                              <Button onClick={handleShareImage} variant="outline" className="rounded-full font-bold h-12 gap-2 pressable text-sm">
+                                <Share2 className="h-4 w-4" /> Share Story
+                              </Button>
+                              <Button onClick={handleDownloadPdf} variant="outline" className="rounded-full font-bold h-12 gap-2 pressable text-sm">
+                                <BookOpen className="h-4 w-4" /> Save PDF
+                              </Button>
+                            </div>
+                            <Button onClick={handleCopyText} variant="ghost" className="w-full text-[10px] font-bold text-muted-foreground gap-1 pressable uppercase">
+                              <Copy className="h-3 w-3" /> Copy Story Text
+                            </Button>
+
                             <Button variant="ghost" onClick={handleFinish} className="font-bold underline text-muted-foreground pressable">Return to Dashboard</Button>
                           </div>
                         </div>
