@@ -151,7 +151,7 @@ export function SettingsView() {
           <CardTitle className="text-2xl flex items-center gap-2">
             <Palette className="h-6 w-6 text-primary" /> My Theme 🎨
           </CardTitle>
-          <CardDescription>Make WonderTales yours!</CardDescription>
+          <CardDescription className="text-muted-foreground">Make WonderTales yours!</CardDescription>
         </CardHeader>
         <CardContent className="p-8 space-y-8">
           <div className="space-y-4">
@@ -187,7 +187,7 @@ export function SettingsView() {
                       "flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all pressable",
                       isSelected 
                         ? "bg-primary/10 border-primary text-primary" 
-                        : "bg-white/50 border-slate-100 text-slate-400 hover:bg-slate-50"
+                        : "bg-muted/30 border-border text-muted-foreground hover:bg-muted/50"
                     )}
                   >
                     <Icon className="h-6 w-6 mb-2" />
@@ -206,7 +206,7 @@ export function SettingsView() {
           <CardTitle className="text-2xl flex items-center gap-2">
             <User className="h-6 w-6 text-primary" /> Hero Profile
           </CardTitle>
-          <CardDescription>Update your little storyteller's details</CardDescription>
+          <CardDescription className="text-muted-foreground">Update your little storyteller's details</CardDescription>
         </CardHeader>
         <CardContent className="p-8 space-y-8">
           <div className="grid grid-cols-4 gap-4">
@@ -215,7 +215,7 @@ export function SettingsView() {
               <Input 
                 value={settings.childEmoji}
                 onChange={(e) => setSettings({ ...settings, childEmoji: e.target.value })}
-                className="h-14 rounded-2xl text-2xl text-center px-0"
+                className="h-14 rounded-2xl text-2xl text-center px-0 bg-muted/20 border-border"
               />
             </div>
             <div className="col-span-3 space-y-2">
@@ -224,7 +224,7 @@ export function SettingsView() {
                 value={settings.childName}
                 onChange={(e) => setSettings({ ...settings, childName: e.target.value })}
                 placeholder="Enter hero name..."
-                className="h-14 rounded-2xl bg-white/50 border-primary/20 text-lg px-6"
+                className="h-14 rounded-2xl bg-muted/20 border-border text-lg px-6"
               />
             </div>
           </div>
@@ -244,7 +244,7 @@ export function SettingsView() {
                       "flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all pressable",
                       isSelected 
                         ? "bg-primary/10 border-primary text-primary" 
-                        : "bg-white/50 border-slate-100 text-slate-400 hover:bg-slate-50"
+                        : "bg-muted/30 border-border text-muted-foreground hover:bg-muted/50"
                     )}
                   >
                     <span className="text-3xl mb-1">{age.emoji}</span>
@@ -262,7 +262,7 @@ export function SettingsView() {
           <CardTitle className="text-2xl flex items-center gap-2">
             <Type className="h-6 w-6 text-primary" /> Story Reading
           </CardTitle>
-          <CardDescription>Adjust how stories look and sound</CardDescription>
+          <CardDescription className="text-muted-foreground">Adjust how stories look and sound</CardDescription>
         </CardHeader>
         <CardContent className="p-8 space-y-8">
           <div className="space-y-4">
@@ -281,7 +281,7 @@ export function SettingsView() {
                       "flex flex-col items-center justify-center p-4 rounded-2xl border-2 cursor-pointer transition-all",
                       settings.textSize === size 
                         ? "bg-primary/10 border-primary text-primary" 
-                        : "bg-white/50 border-slate-100 text-slate-400 hover:bg-slate-50"
+                        : "bg-muted/30 border-border text-muted-foreground hover:bg-muted/50"
                     )}
                   >
                     <span className={cn(
@@ -296,9 +296,9 @@ export function SettingsView() {
             </RadioGroup>
           </div>
 
-          <div className="flex items-center justify-between p-6 bg-slate-50 rounded-[2rem]">
+          <div className="flex items-center justify-between p-6 bg-muted/20 rounded-[2rem]">
             <div className="flex items-center gap-4">
-              <div className="bg-white p-3 rounded-2xl shadow-sm text-primary">
+              <div className="bg-background p-3 rounded-2xl shadow-sm text-primary border border-border">
                 {settings.soundEnabled ? <Volume2 className="h-6 w-6" /> : <VolumeX className="h-6 w-6" />}
               </div>
               <div>
@@ -322,10 +322,10 @@ export function SettingsView() {
       </Button>
 
       <div className="text-center pt-8">
-        <div className="flex items-center justify-center gap-2 text-slate-400 font-bold text-xs uppercase tracking-widest">
+        <div className="flex items-center justify-center gap-2 text-muted-foreground font-bold text-xs uppercase tracking-widest">
           <ShieldCheck className="h-4 w-4" /> Child-Safe Content Guaranteed
         </div>
-        <p className="text-[10px] text-slate-300 font-bold mt-2">WonderTales v1.0 ✨</p>
+        <p className="text-[10px] text-muted-foreground opacity-50 font-bold mt-2">WonderTales v1.0 ✨</p>
       </div>
     </div>
   );
