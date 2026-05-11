@@ -1,7 +1,8 @@
+
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Volume2, 
   VolumeX, 
@@ -18,7 +19,8 @@ import {
   Moon,
   Coffee,
   Baby,
-  Mic2
+  Mic2,
+  Lock
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -30,6 +32,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { SoundEngine } from '@/lib/sound-engine';
+import { Badge } from '@/components/ui/badge';
 
 interface SettingsData {
   childName: string;
@@ -74,6 +77,7 @@ const VOICE_PERSONAS = [
 
 export function SettingsView() {
   const { toast } = useToast();
+  const [isBedtimeMode, setIsBedtimeMode] = useState(false);
   const [settings, setSettings] = useState<SettingsData>({
     childName: 'Brave Friend',
     childEmoji: '🌟',
@@ -86,8 +90,15 @@ export function SettingsView() {
   });
 
   useEffect(() => {
+    const checkBedtime = () => {
+      setIsBedtimeMode(localStorage.getItem('wondertales_bedtime') === 'true');
+    };
+
     const saved = localStorage.getItem('wondertales_settings');
     const savedAge = localStorage.getItem('ageGroup');
+    
+    checkBedtime();
+    
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -102,14 +113,20 @@ export function SettingsView() {
         console.error('Failed to parse settings');
       }
     }
+
+    window.addEventListener('storage', checkBedtime);
+    return () => window.removeEventListener('storage', checkBedtime);
   }, []);
 
   const applyThemeAndColor = (theme: string, hex: string) => {
     const root = document.documentElement;
     
-    root.classList.remove('theme-dark', 'theme-warm');
-    if (theme === 'dark') root.classList.add('theme-dark');
-    if (theme === 'warm') root.classList.add('theme-warm');
+    // Only apply theme classes if NOT in bedtime mode
+    if (localStorage.getItem('wondertales_bedtime') !== 'true') {
+      root.classList.remove('theme-dark', 'theme-warm');
+      if (theme === 'dark') root.classList.add('theme-dark');
+      if (theme === 'warm') root.classList.add('theme-warm');
+    }
 
     const color = ACCENT_COLORS.find(c => c.hex === hex) || ACCENT_COLORS[0];
     root.style.setProperty('--primary', color.hsl);
@@ -135,6 +152,7 @@ export function SettingsView() {
   };
 
   const handleColorChange = (hex: string) => {
+    if (isBedtimeMode) return;
     SoundEngine.play('tap');
     const updated = { ...settings, accentColor: hex };
     setSettings(updated);
@@ -142,6 +160,7 @@ export function SettingsView() {
   };
 
   const handleThemeChange = (themeId: 'light' | 'dark' | 'warm') => {
+    if (isBedtimeMode) return;
     SoundEngine.play('tap');
     const updated = { ...settings, appTheme: themeId };
     setSettings(updated);
@@ -158,20 +177,32 @@ export function SettingsView() {
         <p className="text-muted-foreground font-medium">Make WonderTales yours!</p>
       </header>
 
-      <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden">
+      <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden relative">
         <CardHeader className="bg-primary/5 pb-8 pt-10">
-          <CardTitle className="text-2xl flex items-center gap-2">
-            <Palette className="h-6 w-6 text-primary" /> My Theme 🎨
-          </CardTitle>
-          <CardDescription className="text-muted-foreground">Customize the colors of your world</CardDescription>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-2xl flex items-center gap-2">
+              <Palette className="h-6 w-6 text-primary" /> My Theme 🎨
+            </CardTitle>
+            {isBedtimeMode && (
+              <Badge variant="outline" className="bg-lavender-100 text-[#9B72CF] border-[#9B72CF]/20 font-bold gap-1.5 py-1 px-3">
+                <Lock className="h-3 w-3" /> Theme Locked
+              </Badge>
+            )}
+          </div>
+          <CardDescription className="text-muted-foreground">
+            {isBedtimeMode 
+              ? "Themes are disabled to keep your screen cozy for sleep." 
+              : "Customize the colors of your world"}
+          </CardDescription>
         </CardHeader>
-        <CardContent className="p-8 space-y-8">
+        <CardContent className={cn("p-8 space-y-8 transition-opacity duration-300", isBedtimeMode && "opacity-40 grayscale pointer-events-none")}>
           <div className="space-y-4">
             <Label className="font-bold text-lg">Accent Colour</Label>
             <div className="flex flex-wrap gap-3">
               {ACCENT_COLORS.map((color) => (
                 <button
                   key={color.hex}
+                  disabled={isBedtimeMode}
                   onClick={() => handleColorChange(color.hex)}
                   className={cn(
                     "w-10 h-10 rounded-full flex items-center justify-center transition-all pressable border-4 border-transparent",
@@ -194,6 +225,7 @@ export function SettingsView() {
                 return (
                   <button
                     key={theme.id}
+                    disabled={isBedtimeMode}
                     onClick={() => handleThemeChange(theme.id as any)}
                     className={cn(
                       "flex flex-col items-center justify-center p-4 rounded-2xl border-2 transition-all pressable",
