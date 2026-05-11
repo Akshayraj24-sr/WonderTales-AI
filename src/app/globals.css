@@ -58,24 +58,25 @@
     --input: 34 30% 88%;
   }
 
-  .bedtime-mode {
-    --background: 240 33% 8%;
-    --foreground: 240 20% 94%;
-    --card: 240 26% 15%;
-    --card-foreground: 240 20% 94%;
-    --popover: 240 26% 15%;
-    --popover-foreground: 240 20% 94%;
-    --primary: 262 52% 63%; /* Lavender #9B72CF */
-    --primary-foreground: 240 20% 98%;
-    --secondary: 240 26% 20%;
-    --secondary-foreground: 240 20% 90%;
-    --muted: 240 26% 12%;
-    --muted-foreground: 240 10% 70%;
-    --accent: 262 52% 63%;
-    --accent-foreground: 0 0% 100%;
-    --border: 240 26% 25%;
-    --input: 240 26% 25%;
-    --ring: 262 52% 63%;
+  /* Bedtime Mode: Overrides everything for high contrast reading */
+  body.bedtime-mode {
+    --background: 240 33% 8% !important;
+    --foreground: 240 20% 94% !important;
+    --card: 240 26% 15% !important;
+    --card-foreground: 240 20% 94% !important;
+    --popover: 240 26% 15% !important;
+    --popover-foreground: 240 20% 94% !important;
+    --primary: 262 52% 63% !important; /* Lavender #9B72CF */
+    --primary-foreground: 240 20% 98% !important;
+    --secondary: 240 26% 20% !important;
+    --secondary-foreground: 240 20% 90% !important;
+    --muted: 240 26% 12% !important;
+    --muted-foreground: 240 10% 70% !important;
+    --accent: 262 52% 63% !important;
+    --accent-foreground: 0 0% 100% !important;
+    --border: 240 26% 25% !important;
+    --input: 240 26% 25% !important;
+    --ring: 262 52% 63% !important;
   }
 }
 
@@ -96,11 +97,11 @@
   }
 
   body.bedtime-mode, body.theme-dark {
-    background-color: #0D0D1A;
-    background-image: none;
+    background-color: #0D0D1A !important;
+    background-image: none !important;
   }
 
-  body.theme-warm {
+  body.theme-warm:not(.bedtime-mode) {
     background-color: #FFF8F0;
     background-image: none;
   }
@@ -247,7 +248,7 @@
 }
 
 .bedtime-mode .rainbow-bg, .theme-dark .rainbow-bg {
-  background: #0D0D1A;
+  background: #0D0D1A !important;
 }
 
 .theme-warm .rainbow-bg {

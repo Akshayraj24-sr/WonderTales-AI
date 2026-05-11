@@ -17,7 +17,8 @@ import {
   Sun,
   Moon,
   Coffee,
-  Baby
+  Baby,
+  Mic2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,8 +26,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { SoundEngine } from '@/lib/sound-engine';
 
 interface SettingsData {
   childName: string;
@@ -36,6 +39,7 @@ interface SettingsData {
   accentColor: string;
   appTheme: 'light' | 'dark' | 'warm';
   ageGroup: string;
+  voicePersona: string;
 }
 
 const ACCENT_COLORS = [
@@ -61,6 +65,13 @@ const AGE_GROUPS = [
   { id: '9-12', emoji: '🚀', label: 'Epic Adventures', range: 'Ages 9–12' },
 ];
 
+const VOICE_PERSONAS = [
+  { id: 'child-friendly-female', name: 'Sweet Female' },
+  { id: 'standard-male', name: 'Grandpa Storyteller' },
+  { id: 'playful-robot', name: 'Playful Robot' },
+  { id: 'mystical-wizard', name: 'Mystical Wizard' },
+];
+
 export function SettingsView() {
   const { toast } = useToast();
   const [settings, setSettings] = useState<SettingsData>({
@@ -70,7 +81,8 @@ export function SettingsView() {
     textSize: 'medium',
     accentColor: '#7C3AED',
     appTheme: 'light',
-    ageGroup: '6-8'
+    ageGroup: '6-8',
+    voicePersona: 'child-friendly-female'
   });
 
   useEffect(() => {
@@ -82,7 +94,8 @@ export function SettingsView() {
         setSettings(prev => ({ 
           ...prev, 
           ...parsed,
-          ageGroup: savedAge || parsed.ageGroup || '6-8'
+          ageGroup: savedAge || parsed.ageGroup || '6-8',
+          voicePersona: parsed.voicePersona || 'child-friendly-female'
         }));
         applyThemeAndColor(parsed.appTheme || 'light', parsed.accentColor || '#7C3AED');
       } catch (e) {
@@ -94,12 +107,10 @@ export function SettingsView() {
   const applyThemeAndColor = (theme: string, hex: string) => {
     const root = document.documentElement;
     
-    // Apply Theme Class
     root.classList.remove('theme-dark', 'theme-warm');
     if (theme === 'dark') root.classList.add('theme-dark');
     if (theme === 'warm') root.classList.add('theme-warm');
 
-    // Apply Accent Color HSL
     const color = ACCENT_COLORS.find(c => c.hex === hex) || ACCENT_COLORS[0];
     root.style.setProperty('--primary', color.hsl);
     root.style.setProperty('--accent', color.hsl);
@@ -115,6 +126,7 @@ export function SettingsView() {
   };
 
   const handleSaveClick = () => {
+    SoundEngine.play('tap');
     saveSettings(settings);
     toast({
       title: "Settings Saved! ✨",
@@ -123,12 +135,14 @@ export function SettingsView() {
   };
 
   const handleColorChange = (hex: string) => {
+    SoundEngine.play('tap');
     const updated = { ...settings, accentColor: hex };
     setSettings(updated);
     applyThemeAndColor(updated.appTheme, hex);
   };
 
   const handleThemeChange = (themeId: 'light' | 'dark' | 'warm') => {
+    SoundEngine.play('tap');
     const updated = { ...settings, appTheme: themeId };
     setSettings(updated);
     applyThemeAndColor(themeId, updated.accentColor);
@@ -144,13 +158,12 @@ export function SettingsView() {
         <p className="text-muted-foreground font-medium">Make WonderTales yours!</p>
       </header>
 
-      {/* Accent Color Section */}
       <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden">
         <CardHeader className="bg-primary/5 pb-8 pt-10">
           <CardTitle className="text-2xl flex items-center gap-2">
             <Palette className="h-6 w-6 text-primary" /> My Theme 🎨
           </CardTitle>
-          <CardDescription className="text-muted-foreground">Make WonderTales yours!</CardDescription>
+          <CardDescription className="text-muted-foreground">Customize the colors of your world</CardDescription>
         </CardHeader>
         <CardContent className="p-8 space-y-8">
           <div className="space-y-4">
@@ -199,7 +212,6 @@ export function SettingsView() {
         </CardContent>
       </Card>
 
-      {/* Hero Profile Section */}
       <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden">
         <CardHeader className="bg-primary/5 pb-8 pt-10">
           <CardTitle className="text-2xl flex items-center gap-2">
@@ -294,6 +306,27 @@ export function SettingsView() {
                 </div>
               ))}
             </RadioGroup>
+          </div>
+
+          <div className="space-y-4 pt-4">
+            <Label className="font-bold text-lg flex items-center gap-2">
+              <Mic2 className="h-5 w-5 text-primary" /> Narration Voice
+            </Label>
+            <Select 
+              value={settings.voicePersona}
+              onValueChange={(v) => setSettings({ ...settings, voicePersona: v })}
+            >
+              <SelectTrigger className="h-14 rounded-2xl bg-muted/20 border-border text-lg px-6">
+                <SelectValue placeholder="Pick a voice persona" />
+              </SelectTrigger>
+              <SelectContent>
+                {VOICE_PERSONAS.map(v => (
+                  <SelectItem key={v.id} value={v.id} className="text-lg py-3">
+                    {v.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="flex items-center justify-between p-6 bg-muted/20 rounded-[2rem]">

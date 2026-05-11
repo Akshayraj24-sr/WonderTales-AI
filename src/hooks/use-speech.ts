@@ -38,6 +38,16 @@ export function useSpeech() {
   }) => {
     if (!supported) return;
 
+    // Get preferred voice from settings
+    let savedPersona = 'child-friendly-female';
+    try {
+      const savedSettings = localStorage.getItem('wondertales_settings');
+      if (savedSettings) {
+        const parsed = JSON.parse(savedSettings);
+        if (parsed.voicePersona) savedPersona = parsed.voicePersona;
+      }
+    } catch (e) {}
+
     // Cancel any ongoing speech
     window.speechSynthesis.cancel();
 
@@ -48,36 +58,46 @@ export function useSpeech() {
     // Find the best voice for the language
     const langVoices = voices.filter(v => v.lang.startsWith(targetLang.split('-')[0]));
     
-    // Heuristic: Prefer Google voices or high-quality voices if available
+    // Select voice based on persona and language
     let preferredVoice = langVoices.find(v => v.name.includes('Google')) || langVoices[0];
     
-    // English specific character heuristics
     if (targetLang === 'en-US' && langVoices.length > 0) {
-      if (options?.characterType === 'Wizard' || options?.characterType === 'Explorer') {
-        preferredVoice = langVoices.find(v => v.name.toLowerCase().includes('male') || v.name.includes('David')) || preferredVoice;
+      if (savedPersona === 'standard-male') {
+        preferredVoice = langVoices.find(v => v.name.toLowerCase().includes('male') || v.name.includes('David') || v.name.includes('Daniel')) || preferredVoice;
+      } else if (savedPersona === 'playful-robot') {
+        preferredVoice = langVoices.find(v => v.name.includes('Zira') || v.name.includes('Mechanical')) || preferredVoice;
+      } else if (savedPersona === 'mystical-wizard') {
+        preferredVoice = langVoices.find(v => v.name.includes('Microsoft') && v.name.includes('Male')) || preferredVoice;
       } else {
-        preferredVoice = langVoices.find(v => v.name.includes('Samantha') || v.name.includes('Zira') || v.name.includes('Google US English')) || preferredVoice;
+        // Default Sweet Female
+        preferredVoice = langVoices.find(v => v.name.includes('Samantha') || v.name.includes('Google US English') || v.name.includes('Susan')) || preferredVoice;
       }
     }
 
     if (preferredVoice) utterance.voice = preferredVoice;
     
-    // Programmatic "Reality" Adjustments based on Character Type
-    let pitch = options?.pitch ?? 1.1;
-    let rate = options?.rate ?? 0.9;
+    // Tone adjustments
+    let pitch = options?.pitch ?? 1.0;
+    let rate = options?.rate ?? 1.0;
 
-    if (options?.characterType === 'Wizard') {
-      pitch = 0.85; // Wiser/Deeper
-      rate = 0.85; // Deliberate
-    } else if (options?.characterType === 'Dragon' || options?.characterType === 'Dinosaur') {
-      pitch = 0.7; // Very deep
-      rate = 0.8;
-    } else if (options?.characterType === 'Cloud Spirit' || options?.characterType === 'Talking Animal') {
-      pitch = 1.25; // Higher/Playful
-      rate = 1.0;
-    } else if (options?.characterType === 'Space Pilot') {
-      pitch = 1.0;
-      rate = 1.1; // Professional/Crisp
+    // Apply persona defaults
+    if (savedPersona === 'playful-robot') {
+      pitch = 1.4;
+      rate = 1.1;
+    } else if (savedPersona === 'mystical-wizard') {
+      pitch = 0.8;
+      rate = 0.85;
+    } else if (savedPersona === 'standard-male') {
+      pitch = 0.9;
+      rate = 0.9;
+    }
+
+    // Overlay character-specific logic (e.g. if the story mentions a dragon)
+    if (options?.characterType === 'Dragon' || options?.characterType === 'Dinosaur') {
+      pitch = Math.max(0.6, pitch - 0.3);
+      rate = Math.max(0.7, rate - 0.1);
+    } else if (options?.characterType === 'Cloud Spirit') {
+      pitch = Math.min(1.8, pitch + 0.3);
     }
 
     utterance.pitch = pitch;
