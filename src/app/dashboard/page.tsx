@@ -280,6 +280,8 @@ export default function DashboardPage() {
   const [activeActionStory, setActiveActionStory] = useState<any>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  const acknowledgedMilestone = useRef<number | null>(null);
+
   const pullValue = useMotionValue(0);
   const pullOpacity = useTransform(pullValue, [0, 80], [0, 1]);
   const pullScale = useTransform(pullValue, [0, 80], [0.8, 1.2]);
@@ -334,11 +336,23 @@ export default function DashboardPage() {
       setStreakData(data);
       setXpData(getXPData());
       setRecommendations(generateRecommendations());
-      const m = MILESTONES[data.currentStreak as keyof typeof MILESTONES];
-      if (m) {
+      
+      const savedOnboarding = localStorage.getItem('wondertales_onboarding');
+      if (savedOnboarding) {
+        setOnboardingData(JSON.parse(savedOnboarding));
+      }
+    };
+
+    const handleMilestone = (event: any) => {
+      const { newStreak } = event.detail || {};
+      if (!newStreak) return;
+      
+      const m = MILESTONES[newStreak as keyof typeof MILESTONES];
+      if (m && acknowledgedMilestone.current !== newStreak) {
+        acknowledgedMilestone.current = newStreak;
         haptic.success();
         SoundEngine.play('badge');
-        setMilestonePopup({ ...m, count: data.currentStreak });
+        setMilestonePopup({ ...m, count: newStreak });
         if (typeof window !== 'undefined' && (window as any).confetti) {
           (window as any).confetti({
             particleCount: 150,
@@ -347,18 +361,18 @@ export default function DashboardPage() {
           });
         }
       }
-      
-      const savedOnboarding = localStorage.getItem('wondertales_onboarding');
-      if (savedOnboarding) {
-        setOnboardingData(JSON.parse(savedOnboarding));
-      }
     };
+
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('usage-update', handleStorageChange);
+    window.addEventListener('milestone-reached', handleMilestone);
+
     if (view === 'hub') handleStorageChange();
+    
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('usage-update', handleStorageChange);
+      window.removeEventListener('milestone-reached', handleMilestone);
     };
   }, [view, mounted]);
 
@@ -876,4 +890,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-

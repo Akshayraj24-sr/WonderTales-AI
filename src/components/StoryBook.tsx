@@ -94,7 +94,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
       haptic.completion();
       SoundEngine.play('success');
       
-      const { newStreak } = updateStreak();
+      const { newStreak, milestoneReached } = updateStreak();
       const currentMood = input.storyStyle || 'None';
       const moodIsNew = isNewMood(currentMood);
       
@@ -103,6 +103,11 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
       let moodBonus = moodIsNew ? 15 : 0;
       
       if (newStreak > 0) SoundEngine.play('streak');
+      
+      // Dispatch milestone event if hit
+      if (milestoneReached) {
+        window.dispatchEvent(new CustomEvent('milestone-reached', { detail: { newStreak } }));
+      }
       
       updateUsedMood(currentMood);
       const { leveledUp, newLevel } = addXP(baseXP + streakBonus + moodBonus);
@@ -308,7 +313,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   const fullStoryText = story.chapters.map(c => c.story_text).join(' ');
 
   const textClass = cn(
-    "leading-relaxed font-body font-medium text-slate-800 bedtime-mode:text-slate-200",
+    "leading-relaxed font-body font-medium text-foreground",
     textSize === 'small' ? 'text-lg md:text-xl' : textSize === 'medium' ? 'text-2xl md:text-3xl' : 'text-3xl md:text-4xl'
   );
 
@@ -458,7 +463,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
                       <span>Adventure Progress</span>
                       <div className="flex gap-2">
                         {story.chapters.map((_, i) => (
-                          <div key={i} className={cn("h-2 w-6 rounded-full", i <= currentPage ? "bg-accent" : "bg-slate-200 bedtime-mode:bg-slate-700")} />
+                          <div key={i} className={cn("h-2 w-6 rounded-full", i <= currentPage ? "bg-accent" : "bg-primary/20")} />
                         ))}
                       </div>
                     </div>
@@ -512,4 +517,3 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     </div>
   );
 }
-
