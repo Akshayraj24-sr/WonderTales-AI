@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react';
@@ -57,9 +56,9 @@ const THEMES = [
 ];
 
 const AGE_GROUPS = [
-  { id: '3-5', emoji: '🐣', label: 'Tiny Tales' },
-  { id: '6-8', emoji: '🌱', label: 'Story Explorer' },
-  { id: '9-12', emoji: '🚀', label: 'Epic Adventures' },
+  { id: '3-5', emoji: '🐣', label: 'Tiny Tales', range: 'Ages 3–5' },
+  { id: '6-8', emoji: '🌱', label: 'Story Explorer', range: 'Ages 6–8' },
+  { id: '9-12', emoji: '🚀', label: 'Epic Adventures', range: 'Ages 9–12' },
 ];
 
 export function SettingsView() {
@@ -249,6 +248,7 @@ export function SettingsView() {
                   >
                     <span className="text-3xl mb-1">{age.emoji}</span>
                     <span className="font-bold text-xs">{age.label}</span>
+                    <span className="text-[10px] opacity-60 font-bold mt-0.5">{age.range}</span>
                   </button>
                 );
               })}

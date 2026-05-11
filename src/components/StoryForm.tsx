@@ -57,10 +57,10 @@ const MOOD_MAP: Record<string, string> = {
   Spooky: 'Wacky Cartoon', // Closest default
 };
 
-const AGE_LABELS: Record<string, { emoji: string; label: string }> = {
-  '3-5': { emoji: '🐣', label: 'Tiny Tales' },
-  '6-8': { emoji: '🌱', label: 'Explorer' },
-  '9-12': { emoji: '🚀', label: 'Epic Adventurer' },
+const AGE_LABELS: Record<string, { emoji: string; label: string; range: string }> = {
+  '3-5': { emoji: '🐣', label: 'Tiny Tales', range: '3–5' },
+  '6-8': { emoji: '🌱', label: 'Explorer', range: '6–8' },
+  '9-12': { emoji: '🚀', label: 'Epic Adventurer', range: '9–12' },
 };
 
 interface StoryFormProps {
@@ -182,7 +182,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
         <CardContent className="p-8 md:p-14 space-y-10">
           <div className="flex justify-between items-center">
             <Badge variant="outline" className="h-10 px-4 rounded-full border-primary/30 text-primary font-bold gap-2">
-              <Baby className="h-4 w-4" /> Writing for: {ageInfo.emoji} {ageInfo.label}
+              <Baby className="h-4 w-4" /> Writing for: {ageInfo.emoji} {ageInfo.label} (Ages {ageInfo.range})
             </Badge>
             <Button type="button" variant="ghost" onClick={handleMagicSuggestion} className="h-12 rounded-full bg-primary/10 text-primary font-bold gap-2 pressable"><Wand2 className="h-5 w-5" /> Surprise Me!</Button>
           </div>

@@ -257,7 +257,12 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     if (speaking) {
       stop();
     } else {
-      speak(chapter.story_text, bedtimeMode ? { rate: 0.75, pitch: 0.9 } : undefined);
+      speak(chapter.story_text, { 
+        lang: input.language,
+        characterType: input.characterType,
+        rate: bedtimeMode ? 0.75 : undefined, 
+        pitch: bedtimeMode ? 0.9 : undefined 
+      });
     }
   };
 
