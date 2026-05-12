@@ -1,13 +1,7 @@
-
 'use server';
 /**
  * @fileOverview A Genkit flow for generating whimsical children's stories or accurate ancient epics.
- * 
- * - Handles 4-chapter installments for Ancient Epics (Ramayana, etc.) to support daily reading.
- * - For Ancient Epics, it ensures accuracy to the source material and starts from the beginning.
- * - Handles 5-chapter arcs for standard whimsical stories.
- * - Supports multiple languages and dynamic character counts.
- * - Adapts complexity based on the child's age group.
+ * Now includes Story Universe context for shared universe references.
  */
 
 import { ai } from '@/ai/genkit';
@@ -22,6 +16,7 @@ const StoryInputSchema = z.object({
   favoriteAnimal: z.string().optional().describe('The character\'s favorite animal companion or friend.'),
   characterCount: z.string().optional().describe('Description of the number of people in the story.'),
   ageGroup: z.string().optional().describe('The age group of the child (3-5, 6-8, 9-12).'),
+  universeContext: z.array(z.string()).optional().describe('Context from past stories for easter eggs.'),
 });
 export type StoryInput = z.infer<typeof StoryInputSchema>;
 
@@ -37,6 +32,7 @@ const StoryOutputSchema = z.object({
   title: z.string().describe('The overall title of this story installment.'),
   summary: z.string().describe('A 1-sentence summary of this installment.'),
   chapters: z.array(ChapterSchema),
+  referencedUniverseCharacter: z.string().optional().describe('The name of a past character referenced as an easter egg.'),
 });
 export type StoryOutput = z.infer<typeof StoryOutputSchema>;
 
@@ -52,7 +48,6 @@ const aiStoryGenerationFlow = ai.defineFlow(
   },
   async (input) => {
     const isAncient = !!input.traditionalTheme && input.traditionalTheme !== 'None';
-    const chapterCount = isAncient ? 4 : 5;
     const age = input.ageGroup || '6-8';
 
     let ageInstructions = "";
@@ -64,12 +59,23 @@ const aiStoryGenerationFlow = ai.defineFlow(
       ageInstructions = `Write for a 10-year-old child. Use rich descriptive language, varied sentence lengths, and interesting vocabulary. Each chapter should be 5-6 sentences with genuine plot development, character emotion, and tension. The story should have real stakes and a meaningful resolution.`;
     }
 
+    const universePrompt = input.universeContext?.length 
+      ? `This child has built a Story Universe with these past adventures: 
+         ${input.universeContext.join('; ')}. 
+         Subtly weave 1-2 small references to these past stories into the new story — a character mention, a legend, a place name, or an object. 
+         Make it feel like a shared universe. The references should feel like Easter eggs that a returning reader would recognise and enjoy. 
+         Do NOT make the references the main plot — they should be small background details only. 
+         If you reference a specific character from the list, set the referencedUniverseCharacter field to their name.`
+      : '';
+
     const { output } = await ai.generate({
       prompt: `You are a world-class whimsical storyteller for children and an expert in traditional legends. 
       Generate a magical story installment in ${input.language}.
       
       Target Age Guidelines:
       ${ageInstructions}
+      
+      ${universePrompt}
       
       Details:
       Character: ${input.characterName || 'A brave friend'} (${input.characterType})
@@ -80,9 +86,9 @@ const aiStoryGenerationFlow = ai.defineFlow(
       
       Requirements for Ancient Epics (${input.traditionalTheme}):
       - This must be an ACCURATE retelling of the real story of ${input.traditionalTheme}.
-      - Start from the VERY BEGINNING of the epic (e.g., for Ramayana, start with King Dasharatha and the birth of Rama).
+      - Start from the VERY BEGINNING of the epic.
       - Do NOT invent new fantasy plots; stay true to the authentic events while keeping it child-friendly.
-      - Generate EXACTLY 4 chapters for this first part of the epic.
+      - Generate EXACTLY 4 chapters.
       
       Requirements for Original Tales:
       - Create a brand new whimsical adventure based on the character, mood, and group size.

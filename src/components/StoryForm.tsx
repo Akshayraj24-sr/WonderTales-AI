@@ -29,6 +29,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import type { StoryInput } from '@/ai/flows/ai-story-generation-flow';
 import { CHARACTER_TYPES, STORY_STYLES, FAVORITE_ANIMALS, TRADITIONAL_THEMES, LANGUAGES, CHARACTER_COUNTS, SETTINGS } from '@/lib/constants';
+import { getUniverseContext } from '@/lib/universe';
 import { SoundEngine } from '@/lib/sound-engine';
 import { haptic } from '@/lib/haptics';
 
@@ -149,6 +150,7 @@ export function StoryForm({ onSubmit: propOnSubmit, isLoading, prefill }: StoryF
       characterCount: data.characterCount || '',
       setting: data.setting,
       ageGroup: currentAge,
+      universeContext: getUniverseContext() // Inject memories
     };
     propOnSubmit(finalData);
   };

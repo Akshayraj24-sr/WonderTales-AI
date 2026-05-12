@@ -27,7 +27,8 @@ import {
   Share2,
   Play,
   Volume2,
-  VolumeX
+  VolumeX,
+  Globe
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -37,6 +38,7 @@ import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { StoryForm } from '@/components/StoryForm';
 import { StoryBook } from '@/components/StoryBook';
+import { StoryUniverse } from '@/components/StoryUniverse';
 import { ProfileSettings } from '@/components/ProfileSettings';
 import { AppPreferences } from '@/components/AppPreferences';
 import { SettingsView } from '@/components/SettingsView';
@@ -47,6 +49,7 @@ import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { getStreakData, type StreakData } from '@/lib/streak';
 import { getXPData, getLevelInfo } from '@/lib/xp';
+import { getUniverseStats, getStoryUniverse } from '@/lib/universe';
 import { XpLevelCard } from '@/components/XpLevelCard';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
@@ -253,7 +256,7 @@ function ActionSheet({ story, onClose, onAction }: { story: any; onClose: () => 
   );
 }
 
-type DashboardView = 'hub' | 'creator' | 'reader' | 'profile' | 'settings' | 'history' | 'achievements' | 'library';
+type DashboardView = 'hub' | 'creator' | 'reader' | 'profile' | 'settings' | 'history' | 'achievements' | 'library' | 'universe';
 
 export default function DashboardPage() {
   const { user, isUserLoading } = useUser();
@@ -269,6 +272,7 @@ export default function DashboardPage() {
   const [isLoadingStory, setIsLoadingStory] = useState(false);
   const [streakData, setStreakData] = useState<StreakData | null>(null);
   const [xpData, setXpData] = useState({ totalXP: 0 });
+  const [universeStats, setUniverseStats] = useState({ worldCount: 0, heroCount: 0, latestWorld: 'The First World' });
   const [milestonePopup, setMilestonePopup] = useState<{ name: string; emoji: string; count: number } | null>(null);
   const [bedtimeMode, setBedtimeMode] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -323,6 +327,7 @@ export default function DashboardPage() {
     setStreakData(getStreakData());
     setXpData(getXPData());
     setRecommendations(generateRecommendations());
+    setUniverseStats(getUniverseStats());
   };
 
   useEffect(() => {
@@ -336,6 +341,7 @@ export default function DashboardPage() {
       setStreakData(data);
       setXpData(getXPData());
       setRecommendations(generateRecommendations());
+      setUniverseStats(getUniverseStats());
       
       const savedOnboarding = localStorage.getItem('wondertales_onboarding');
       if (savedOnboarding) {
@@ -366,6 +372,7 @@ export default function DashboardPage() {
     window.addEventListener('storage', handleStorageChange);
     window.addEventListener('usage-update', handleStorageChange);
     window.addEventListener('milestone-reached', handleMilestone);
+    window.addEventListener('universe-updated', handleStorageChange);
 
     if (view === 'hub') handleStorageChange();
     
@@ -373,6 +380,7 @@ export default function DashboardPage() {
       window.removeEventListener('storage', handleStorageChange);
       window.removeEventListener('usage-update', handleStorageChange);
       window.removeEventListener('milestone-reached', handleMilestone);
+      window.removeEventListener('universe-updated', handleStorageChange);
     };
   }, [view, mounted]);
 
@@ -540,10 +548,12 @@ export default function DashboardPage() {
   const displayName = onboardingData?.name || profileData?.username?.split(' ')[0] || user.displayName?.split(' ')[0] || 'Hero';
   const displayAvatar = onboardingData?.avatar || profileData?.avatarUrl;
 
+  const lastMemories = getStoryUniverse().slice(0, 3);
+
   return (
     <div className={cn(
       "min-h-screen flex flex-col relative overflow-hidden bg-background",
-      view !== 'reader' && "pb-24"
+      view !== 'reader' && view !== 'universe' && "pb-24"
     )}>
       {bedtimeMode && <StarsBackground />}
       
@@ -679,30 +689,59 @@ export default function DashboardPage() {
                     </h1>
                     <p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p>
                   </div>
-                  <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setPrefillData(null); setView('creator'); }}>
-                    <Plus className="h-6 w-6" /> Create New Tale
-                  </Button>
+                  <div className="flex gap-4">
+                    <Button variant="outline" size="lg" className="rounded-full border-2 border-accent text-accent px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => handleViewChange('universe')}>
+                      <Globe className="h-6 w-6" /> My Universe
+                    </Button>
+                    <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setPrefillData(null); setView('creator'); }}>
+                      <Plus className="h-6 w-6" /> Create New Tale
+                    </Button>
+                  </div>
                 </header>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800 card-hover">
-                    <CardContent className="p-8 flex items-center gap-8 h-full">
-                      <div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-6 rounded-2.5rem">
-                        <Flame className={cn("h-16 w-16 text-orange-500", streakData?.currentStreak && streakData.currentStreak > 0 ? "animate-pulse" : "opacity-40")} />
-                      </div>
-                      <div>
-                        {streakData?.currentStreak && streakData.currentStreak > 0 ? (
-                          <div className="flex items-baseline gap-2">
-                            <span className="text-[40px] font-bold leading-none">{streakData.currentStreak}</span>
-                            <span className="text-xl font-bold text-muted-foreground">day streak!</span>
+                  <div className="space-y-6">
+                    <Card className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800 card-hover">
+                      <CardContent className="p-8 flex items-center gap-8 h-full">
+                        <div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-6 rounded-2.5rem">
+                          <Flame className={cn("h-16 w-16 text-orange-500", streakData?.currentStreak && streakData.currentStreak > 0 ? "animate-pulse" : "opacity-40")} />
+                        </div>
+                        <div>
+                          {streakData?.currentStreak && streakData.currentStreak > 0 ? (
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-[40px] font-bold leading-none">{streakData.currentStreak}</span>
+                              <span className="text-xl font-bold text-muted-foreground">day streak!</span>
+                            </div>
+                          ) : (
+                            <h3 className="text-2xl font-headline font-bold">Start your streak today! 🌟</h3>
+                          )}
+                          <p className="text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card 
+                      onClick={() => handleViewChange('universe')}
+                      className="glass rounded-[3rem] border-none shadow-xl overflow-hidden bg-[#0A0A1A] text-white pressable card-hover"
+                    >
+                      <CardContent className="p-8 flex items-center justify-between">
+                        <div className="space-y-2">
+                          <h3 className="text-2xl font-headline font-bold text-accent flex items-center gap-2">
+                            <Globe className="h-6 w-6" /> Story Universe 🌌
+                          </h3>
+                          <p className="text-white/60 font-bold text-sm tracking-tight">
+                            {universeStats.worldCount} worlds • {universeStats.heroCount} heroes • Latest: {universeStats.latestWorld}
+                          </p>
+                          <div className="flex gap-2 pt-2">
+                            {lastMemories.map((m, i) => (
+                              <span key={i} className="text-2xl">{SETTING_THEMES[m.setting]?.emojis[0] || '✨'}</span>
+                            ))}
                           </div>
-                        ) : (
-                          <h3 className="text-2xl font-headline font-bold">Start your streak today! 🌟</h3>
-                        )}
-                        <p className="text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p>
-                      </div>
-                    </CardContent>
-                  </Card>
+                        </div>
+                        <ChevronRight className="h-8 w-8 text-accent/50" />
+                      </CardContent>
+                    </Card>
+                  </div>
                   <XpLevelCard />
                 </div>
 
@@ -824,6 +863,12 @@ export default function DashboardPage() {
               </motion.div>
             )}
 
+            {view === 'universe' && (
+              <motion.div key="universe" className="page-active h-full">
+                <StoryUniverse onBack={() => setView('hub')} />
+              </motion.div>
+            )}
+
             {view === 'achievements' && (
               <motion.div key="achievements" className="page-active max-w-4xl mx-auto space-y-8">
                 <header className="text-center">
@@ -880,7 +925,7 @@ export default function DashboardPage() {
         </div>
       </main>
 
-      {view !== 'reader' && (
+      {view !== 'reader' && view !== 'universe' && (
         <BottomNav 
           currentView={['hub', 'library', 'achievements', 'settings'].includes(view) ? view as any : 'hub'} 
           onViewChange={(v) => handleViewChange(v as any)}

@@ -21,18 +21,21 @@ import {
   ArrowRight,
   Share2,
   BookOpen,
-  Copy
+  Copy,
+  Globe
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useSpeech } from '@/hooks/use-speech';
 import { cn } from '@/lib/utils';
 import { type StoryOutput, type StoryInput } from '@/ai/flows/ai-story-generation-flow';
+import { extractStoryMemory } from '@/ai/flows/ai-extract-memory-flow';
 import { useToast } from '@/hooks/use-toast';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { updateStreak, getStreakData } from '@/lib/streak';
 import { addXP, isNewMood, updateUsedMood, getLevelInfo, getXPData } from '@/lib/xp';
+import { saveStoryMemory } from '@/lib/universe';
 import { SoundEngine } from '@/lib/sound-engine';
 import { StoryQuiz } from './StoryQuiz';
 import { haptic } from '@/lib/haptics';
@@ -58,6 +61,7 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
   const [textSize, setTextSize] = useState<'small' | 'medium' | 'large'>('medium');
   const [showHints, setShowHints] = useState(true);
   const xpGrantedRef = useRef(false);
+  const memoryExtractedRef = useRef(false);
 
   const { speak, stop, speaking, supported } = useSpeech();
   const { toast } = useToast();
@@ -81,6 +85,17 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
     }
 
     const hintTimer = setTimeout(() => setShowHints(false), 3000);
+
+    // Show easter egg notification if present
+    if (story.referencedUniverseCharacter) {
+      setTimeout(() => {
+        toast({
+          title: "✨ Easter egg!",
+          description: `${story.referencedUniverseCharacter} appears in this story!`,
+        });
+      }, 2000);
+    }
+
     return () => clearTimeout(hintTimer);
   }, []);
 
@@ -142,6 +157,15 @@ export function StoryBook({ story, input, onReset, existingStoryId, bedtimeMode 
             });
           }
         }, 1500);
+      }
+
+      // Story Universe Memory Extraction
+      if (!memoryExtractedRef.current) {
+        memoryExtractedRef.current = true;
+        const fullText = story.chapters.map(c => c.story_text).join(' ');
+        extractStoryMemory({ fullStoryText: fullText }).then(memory => {
+          saveStoryMemory(memory);
+        }).catch(err => console.error("Memory extraction failed", err));
       }
     }
   }, [isLastPage, input.storyStyle]);
