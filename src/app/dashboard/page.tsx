@@ -483,6 +483,7 @@ export default function DashboardPage() {
   const displayName = onboardingData?.name || profileData?.username?.split(' ')[0] || user.displayName?.split(' ')[0] || 'Hero';
   const displayAvatar = onboardingData?.avatar || profileData?.avatarUrl;
   const lastMemories = getStoryUniverse().slice(0, 3);
+  const isFirstTime = !allStories || allStories.length === 0;
 
   return (
     <div className={cn("h-screen w-full flex flex-col relative overflow-hidden bg-background", view !== 'reader' && view !== 'universe' && "pb-16")}>
@@ -568,9 +569,29 @@ export default function DashboardPage() {
                     <Button variant="outline" size="lg" className="rounded-full border-2 border-white/40 text-white hover:bg-white/10 px-6 h-14 text-base font-bold gap-2 pressable backdrop-blur-sm" onClick={() => handleViewChange('universe')}>
                       <Globe className="h-5 w-5" /> My Universe
                     </Button>
-                    <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-xl px-8 h-14 text-base font-bold gap-2 pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setPrefillData(null); setView('creator'); }}>
-                      <Plus className="h-5 w-5" /> Create New Tale
-                    </Button>
+                    <div className="relative group">
+                      {isFirstTime && (
+                        <motion.div 
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="absolute -top-16 left-1/2 -translate-x-1/2 bg-white text-accent font-bold px-4 py-2 rounded-2xl shadow-2xl whitespace-nowrap border-2 border-primary/20 z-50 pointer-events-none"
+                        >
+                          Tap here to create your first story! ✨
+                          <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 border-l-8 border-r-8 border-t-8 border-l-transparent border-r-transparent border-t-white" />
+                        </motion.div>
+                      )}
+                      <Button 
+                        size="lg" 
+                        className={cn(
+                          "rounded-full bg-accent hover:bg-accent/90 shadow-xl px-8 h-14 text-base font-bold gap-2 pressable relative overflow-hidden",
+                          isFirstTime && "voice-pulse ring-4 ring-primary/40"
+                        )} 
+                        onClick={() => { haptic.tap(); SoundEngine.play('tap'); setPrefillData(null); setView('creator'); }}
+                      >
+                        <Plus className="h-5 w-5" /> Create New Tale
+                        {isFirstTime && <div className="absolute inset-0 bg-white/20 animate-pulse" />}
+                      </Button>
+                    </div>
                   </div>
                 </header>
 
@@ -581,13 +602,43 @@ export default function DashboardPage() {
                 <XpLevelCard />
                 <section className="space-y-6">
                   <div className="flex items-center justify-between px-2"><h2 className="text-xl md:text-2xl font-headline font-bold flex items-center gap-2"><Library className="h-6 w-6 text-primary" /> Recent Adventures</h2><Button variant="link" className="font-bold text-primary px-0 pressable" onClick={() => handleViewChange('library')}>Full Library <ChevronRight className="h-4 w-4" /></Button></div>
-                  <ScrollArea className="w-full whitespace-nowrap pb-4"><div className="flex gap-4 md:gap-6 px-2">{recentStories?.length ? recentStories.map((story: any) => <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} onDelete={() => handleDeleteStory(story.id)} onLongPress={setActiveActionStory} />) : <div className="h-[190px] w-full glass rounded-[2rem] flex flex-col items-center justify-center text-center p-8 border-dashed border-2"><Sparkles className="h-8 w-8 text-slate-300 mb-2" /><p className="font-bold text-muted-foreground">No stories yet!</p></div>}</div><ScrollBar orientation="horizontal" /></ScrollArea>
+                  <ScrollArea className="w-full whitespace-nowrap pb-4">
+                    <div className="flex gap-4 md:gap-6 px-2">
+                      {recentStories?.length ? (
+                        recentStories.map((story: any) => <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} onDelete={() => handleDeleteStory(story.id)} onLongPress={setActiveActionStory} />)
+                      ) : (
+                        <div className="w-full min-h-[300px] glass rounded-[3rem] border-2 border-dashed border-primary/20 flex flex-col items-center justify-center text-center p-12 bg-[#0D0D1A]/5 relative overflow-hidden">
+                          <div className="absolute inset-0 bg-gradient-to-t from-blue-500/5 to-transparent pointer-events-none" />
+                          <div className="relative z-10 space-y-4">
+                            <div className="relative">
+                              <Library className="h-20 w-20 text-primary/40 mx-auto" />
+                              <Flame className="h-8 w-8 text-orange-400 absolute bottom-0 right-0 animate-pulse drop-shadow-[0_0_10px_rgba(251,146,60,0.8)]" />
+                            </div>
+                            <h3 className="text-2xl md:text-3xl font-headline font-bold text-accent">Your first story is waiting to be written... ✨</h3>
+                            <p className="text-muted-foreground font-medium max-w-sm mx-auto">Open the magical portal and discover a world of your own creation.</p>
+                            <Button size="lg" className="mt-4 rounded-full px-10 h-14 text-lg font-bold bg-accent pressable" onClick={() => setView('creator')}>Open Storybook</Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <ScrollBar orientation="horizontal" />
+                  </ScrollArea>
                 </section>
               </motion.div>
             ) : view === 'library' ? (
               <motion.div key="library" className="space-y-10 pb-20">
                 <header><h1 className="text-3xl md:text-4xl font-headline font-bold flex items-center gap-3"><Library className="h-8 w-8 text-primary" /> The Great Library</h1><p className="text-muted-foreground font-medium text-lg">All your magical memories.</p></header>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6">{allStories?.length ? allStories.map((story: any) => <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} onDelete={() => handleDeleteStory(story.id)} onLongPress={setActiveActionStory} />) : <div className="col-span-full py-20 text-center glass rounded-[2.5rem]"><Library className="h-16 w-16 text-slate-200 mx-auto mb-4" /><h3 className="text-2xl font-bold">Your library is empty</h3><Button onClick={() => handleViewChange('creator')} className="mt-4 rounded-full px-8 pressable">Create First Tale</Button></div>}</div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6">
+                  {allStories?.length ? (
+                    allStories.map((story: any) => <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} onDelete={() => handleDeleteStory(story.id)} onLongPress={setActiveActionStory} />)
+                  ) : (
+                    <div className="col-span-full py-20 text-center glass rounded-[2.5rem]">
+                      <Library className="h-16 w-16 text-slate-200 mx-auto mb-4" />
+                      <h3 className="text-2xl font-bold">Your library is empty</h3>
+                      <Button onClick={() => handleViewChange('creator')} className="mt-4 rounded-full px-8 pressable">Create First Tale</Button>
+                    </div>
+                  )}
+                </div>
               </motion.div>
             ) : view === 'achievements' ? (
               <motion.div key="achievements" className="pb-20">
