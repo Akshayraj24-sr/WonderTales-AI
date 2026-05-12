@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -571,7 +572,11 @@ export default function DashboardPage() {
                     <p className="text-white/80 font-medium text-lg md:text-xl drop-shadow-md">Your magical night sky is full of stories...</p>
                   </div>
                   <div className="relative z-10 flex flex-col sm:flex-row gap-3">
-                    <Button variant="outline" size="lg" className="rounded-full border-2 border-white/40 text-white hover:bg-white/10 px-6 h-14 text-base font-bold gap-2 pressable backdrop-blur-sm" onClick={() => handleViewChange('universe')}>
+                    <Button 
+                      size="lg" 
+                      className="rounded-full bg-white text-accent hover:bg-white shadow-xl px-6 h-14 text-base font-bold gap-2 pressable backdrop-blur-md" 
+                      onClick={() => handleViewChange('universe')}
+                    >
                       <Globe className="h-5 w-5" /> My Universe
                     </Button>
                     <div className="relative group">
