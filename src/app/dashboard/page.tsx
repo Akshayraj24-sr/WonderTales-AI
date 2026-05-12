@@ -37,6 +37,7 @@ import { ProfileSettings } from '@/components/ProfileSettings';
 import { SettingsView } from '@/components/SettingsView';
 import { BottomNav } from '@/components/BottomNav';
 import { Onboarding } from '@/components/Onboarding';
+import { BadgesView } from '@/components/BadgesView';
 import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/ai-story-generation-flow';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -461,7 +462,7 @@ export default function DashboardPage() {
   const lastMemories = getStoryUniverse().slice(0, 3);
 
   return (
-    <div className={cn("min-h-screen flex flex-col relative overflow-hidden bg-background", view !== 'reader' && view !== 'universe' && "pb-24")}>
+    <div className={cn("h-screen w-full flex flex-col relative overflow-hidden bg-background", view !== 'reader' && view !== 'universe' && "pb-16")}>
       {bedtimeMode && <StarsBackground />}
       
       <AnimatePresence>{activeActionStory && <ActionSheet story={activeActionStory} onClose={() => setActiveActionStory(null)} onAction={handleActionSheetChoice} />}</AnimatePresence>
@@ -483,21 +484,21 @@ export default function DashboardPage() {
         )}
       </AnimatePresence>
 
-      <header className="h-20 bg-white/80 bedtime-mode:bg-slate-900/80 backdrop-blur-md border-b px-8 flex items-center justify-between sticky top-0 z-50">
-        <div className="flex items-center gap-4">
+      <header className="h-20 bg-white/80 bedtime-mode:bg-slate-900/80 backdrop-blur-md border-b px-4 md:px-8 flex items-center justify-between sticky top-0 z-50 shrink-0">
+        <div className="flex items-center gap-3">
           {view === 'reader' && (
             <Button variant="ghost" size="icon" className="rounded-full hover:bg-red-100 text-red-500 pressable" onClick={() => setView('hub')}><X className="h-6 w-6" /></Button>
           )}
-          <span className="text-2xl font-headline font-bold text-accent">WonderTales</span>
-          {bedtimeMode && <div className="bg-lavender-100 text-[#9B72CF] px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 border border-[#9B72CF]/20"><Moon className="h-3 w-3" /> Bedtime Mode</div>}
+          <span className="text-xl md:text-2xl font-headline font-bold text-accent truncate">WonderTales</span>
+          {bedtimeMode && <div className="hidden sm:flex bg-lavender-100 text-[#9B72CF] px-3 py-1 rounded-full text-xs font-bold items-center gap-1.5 border border-[#9B72CF]/20"><Moon className="h-3 w-3" /> Bedtime Mode</div>}
         </div>
 
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" className="rounded-full pressable" onClick={() => { SoundEngine.setEnabled(!soundEnabled); setSoundEnabled(!soundEnabled); haptic.tap(); }}>
-            {soundEnabled ? <Volume2 className="h-6 w-6 text-primary" /> : <VolumeX className="h-6 w-6 text-slate-400" />}
+        <div className="flex items-center gap-2 md:gap-3">
+          <Button variant="ghost" size="icon" className="rounded-full pressable h-10 w-10" onClick={() => { SoundEngine.setEnabled(!soundEnabled); setSoundEnabled(!soundEnabled); haptic.tap(); }}>
+            {soundEnabled ? <Volume2 className="h-5 w-5 text-primary" /> : <VolumeX className="h-5 w-5 text-slate-400" />}
           </Button>
-          <Button variant="ghost" size="icon" className="rounded-full pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setBedtimeMode(!bedtimeMode); }}>
-            {bedtimeMode ? <Sun className="h-6 w-6 text-yellow-400" /> : <Moon className="h-6 w-6 text-slate-500" />}
+          <Button variant="ghost" size="icon" className="rounded-full pressable h-10 w-10" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setBedtimeMode(!bedtimeMode); }}>
+            {bedtimeMode ? <Sun className="h-5 w-5 text-yellow-400" /> : <Moon className="h-5 w-5 text-slate-500" />}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -516,8 +517,8 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="flex-1 p-6 md:p-10 z-10 overflow-y-auto">
-        <div className="page-transition-wrapper">
+      <main className="flex-1 overflow-y-auto p-4 md:p-10 relative">
+        <div className="max-w-6xl mx-auto h-full">
           {view === 'hub' && (
             <motion.div className="absolute top-0 left-0 right-0 h-20 flex items-center justify-center pointer-events-none" style={{ opacity: pullOpacity }}>
               <motion.div style={{ scale: pullScale, rotate: isRefreshing ? 360 : pullRotation }} animate={isRefreshing ? { rotate: 360 } : {}} transition={isRefreshing ? { repeat: Infinity, duration: 1, ease: "linear" } : {}} className="text-4xl">📖</motion.div>
@@ -527,41 +528,45 @@ export default function DashboardPage() {
           <AnimatePresence mode="wait">
             {isLoadingStory ? (
               <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto space-y-8 py-20">
-                <div className="text-center space-y-4 mb-10"><Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" /><h2 className="text-3xl font-headline font-bold text-accent">Dreaming up your adventure...</h2></div>
+                <div className="text-center space-y-4 mb-10"><Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" /><h2 className="text-2xl md:text-3xl font-headline font-bold text-accent">Dreaming up your adventure...</h2></div>
                 <div className="space-y-4"><div className="skeleton-line" /><div className="skeleton-line w-[90%]" /><div className="skeleton-line w-[95%]" /><div className="skeleton-line w-[85%]" /><div className="skeleton-line w-[92%]" /></div>
               </motion.div>
             ) : view === 'hub' ? (
-              <motion.div key="hub" className="page-active max-w-6xl mx-auto space-y-12 pb-20" drag="y" dragConstraints={{ top: 0, bottom: 0 }} onDrag={handleDrag} onDragEnd={handleDragEnd}>
+              <motion.div key="hub" className="space-y-10 pb-20" drag="y" dragConstraints={{ top: 0, bottom: 0 }} onDrag={handleDrag} onDragEnd={handleDragEnd}>
                 <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div><h1 className="text-4xl font-headline font-bold flex items-center gap-3">Welcome, {displayName}! {onboardingData?.avatar && <span className="text-[28px]">{onboardingData.avatar}</span>}</h1><p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p></div>
-                  <div className="flex gap-4">
-                    <Button variant="outline" size="lg" className="rounded-full border-2 border-accent text-accent px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => handleViewChange('universe')}><Globe className="h-6 w-6" /> My Universe</Button>
-                    <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-14 text-lg font-bold gap-2 pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setPrefillData(null); setView('creator'); }}><Plus className="h-6 w-6" /> Create New Tale</Button>
+                  <div><h1 className="text-3xl md:text-4xl font-headline font-bold flex items-center gap-3">Welcome, {displayName}! {onboardingData?.avatar && <span className="text-[28px]">{onboardingData.avatar}</span>}</h1><p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p></div>
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <Button variant="outline" size="lg" className="rounded-full border-2 border-accent text-accent px-6 h-12 text-base font-bold gap-2 pressable" onClick={() => handleViewChange('universe')}><Globe className="h-5 w-5" /> My Universe</Button>
+                    <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-12 text-base font-bold gap-2 pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setPrefillData(null); setView('creator'); }}><Plus className="h-5 w-5" /> Create New Tale</Button>
                   </div>
                 </header>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <Card className="glass rounded-[3rem] border-none shadow-xl bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800"><CardContent className="p-8 flex items-center gap-8 h-full"><div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-6 rounded-[2.5rem]"><Flame className={cn("h-16 w-16 text-orange-500", (streakData?.currentStreak || 0) > 0 ? "animate-pulse" : "opacity-40")} /></div><div>{(streakData?.currentStreak || 0) > 0 ? <div className="flex items-baseline gap-2"><span className="text-[40px] font-bold leading-none">{streakData?.currentStreak}</span><span className="text-xl font-bold text-muted-foreground">day streak!</span></div> : <h3 className="text-2xl font-headline font-bold">Start your streak today! 🌟</h3>}<p className="text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p></div></CardContent></Card>
-                  <Card onClick={() => handleViewChange('universe')} className="glass rounded-[3rem] border-none shadow-xl bg-[#0A0A1A] text-white pressable card-hover"><CardContent className="p-8 flex items-center justify-between"><div className="space-y-2"><h3 className="text-2xl font-headline font-bold text-accent flex items-center gap-2"><Globe className="h-6 w-6" /> Story Universe 🌌</h3><p className="text-white/60 font-bold text-sm tracking-tight">{universeStats.worldCount} worlds • {universeStats.heroCount} heroes • Latest: {universeStats.latestWorld}</p><div className="flex gap-2 pt-2">{lastMemories.map((m, i) => <span key={i} className="text-2xl">{SETTING_PLANET[m.setting] || '✨'}</span>)}</div></div><ChevronRight className="h-8 w-8 text-accent/50" /></CardContent></Card>
+                  <Card className="glass rounded-[3rem] border-none shadow-xl bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800"><CardContent className="p-6 md:p-8 flex items-center gap-6 md:gap-8 h-full"><div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-4 md:p-6 rounded-[2rem] md:rounded-[2.5rem]"><Flame className={cn("h-12 w-12 md:h-16 md:w-16 text-orange-500", (streakData?.currentStreak || 0) > 0 ? "animate-pulse" : "opacity-40")} /></div><div>{(streakData?.currentStreak || 0) > 0 ? <div className="flex items-baseline gap-2"><span className="text-3xl md:text-[40px] font-bold leading-none">{streakData?.currentStreak}</span><span className="text-lg md:text-xl font-bold text-muted-foreground">day streak!</span></div> : <h3 className="text-xl md:text-2xl font-headline font-bold">Start your streak today! 🌟</h3>}<p className="text-xs md:text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p></div></CardContent></Card>
+                  <Card onClick={() => handleViewChange('universe')} className="glass rounded-[3rem] border-none shadow-xl bg-[#0A0A1A] text-white pressable card-hover"><CardContent className="p-6 md:p-8 flex items-center justify-between"><div className="space-y-2"><h3 className="text-xl md:text-2xl font-headline font-bold text-accent flex items-center gap-2"><Globe className="h-5 w-5" /> Story Universe 🌌</h3><p className="text-white/60 font-bold text-xs md:text-sm tracking-tight">{universeStats.worldCount} worlds • {universeStats.heroCount} heroes</p><div className="flex gap-2 pt-1">{lastMemories.map((m, i) => <span key={i} className="text-xl">{SETTING_PLANET[m.setting] || '✨'}</span>)}</div></div><ChevronRight className="h-6 w-6 text-accent/50" /></CardContent></Card>
                 </div>
                 <XpLevelCard />
                 <section className="space-y-6">
-                  <div className="flex items-center justify-between"><h2 className="text-2xl font-headline font-bold flex items-center gap-2"><Library className="h-6 w-6 text-primary" /> Recent Adventures</h2><Button variant="link" className="font-bold text-primary pressable" onClick={() => handleViewChange('library')}>Full Library <ChevronRight className="h-4 w-4" /></Button></div>
-                  <ScrollArea className="w-full whitespace-nowrap pb-4"><div className="flex gap-6">{recentStories?.length ? recentStories.map((story: any) => <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} onDelete={() => handleDeleteStory(story.id)} onLongPress={setActiveActionStory} />) : <div className="h-[190px] w-full glass rounded-[2rem] flex flex-col items-center justify-center text-center p-8 border-dashed border-2"><Sparkles className="h-8 w-8 text-slate-300 mb-2" /><p className="font-bold text-muted-foreground">No stories yet!</p></div>}</div><ScrollBar orientation="horizontal" /></ScrollArea>
+                  <div className="flex items-center justify-between px-2"><h2 className="text-xl md:text-2xl font-headline font-bold flex items-center gap-2"><Library className="h-6 w-6 text-primary" /> Recent Adventures</h2><Button variant="link" className="font-bold text-primary px-0 pressable" onClick={() => handleViewChange('library')}>Full Library <ChevronRight className="h-4 w-4" /></Button></div>
+                  <ScrollArea className="w-full whitespace-nowrap pb-4"><div className="flex gap-4 md:gap-6 px-2">{recentStories?.length ? recentStories.map((story: any) => <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} onDelete={() => handleDeleteStory(story.id)} onLongPress={setActiveActionStory} />) : <div className="h-[190px] w-full glass rounded-[2rem] flex flex-col items-center justify-center text-center p-8 border-dashed border-2"><Sparkles className="h-8 w-8 text-slate-300 mb-2" /><p className="font-bold text-muted-foreground">No stories yet!</p></div>}</div><ScrollBar orientation="horizontal" /></ScrollArea>
                 </section>
               </motion.div>
             ) : view === 'library' ? (
-              <motion.div key="library" className="page-active max-w-6xl mx-auto space-y-10">
-                <header><h1 className="text-4xl font-headline font-bold flex items-center gap-3"><Library className="h-8 w-8 text-primary" /> The Great Library</h1><p className="text-muted-foreground font-medium text-lg">All your magical memories, saved forever.</p></header>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">{allStories?.length ? allStories.map((story: any) => <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} onDelete={() => handleDeleteStory(story.id)} onLongPress={setActiveActionStory} />) : <div className="col-span-full py-20 text-center glass rounded-[2.5rem]"><Library className="h-16 w-16 text-slate-200 mx-auto mb-4" /><h3 className="text-2xl font-bold">Your library is empty</h3><Button onClick={() => handleViewChange('creator')} className="mt-4 rounded-full px-8 pressable">Create First Tale</Button></div>}</div>
+              <motion.div key="library" className="space-y-10 pb-20">
+                <header><h1 className="text-3xl md:text-4xl font-headline font-bold flex items-center gap-3"><Library className="h-8 w-8 text-primary" /> The Great Library</h1><p className="text-muted-foreground font-medium text-lg">All your magical memories.</p></header>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 md:gap-6">{allStories?.length ? allStories.map((story: any) => <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} onDelete={() => handleDeleteStory(story.id)} onLongPress={setActiveActionStory} />) : <div className="col-span-full py-20 text-center glass rounded-[2.5rem]"><Library className="h-16 w-16 text-slate-200 mx-auto mb-4" /><h3 className="text-2xl font-bold">Your library is empty</h3><Button onClick={() => handleViewChange('creator')} className="mt-4 rounded-full px-8 pressable">Create First Tale</Button></div>}</div>
+              </motion.div>
+            ) : view === 'achievements' ? (
+              <motion.div key="achievements" className="pb-20">
+                <BadgesView allStories={allStories || []} />
               </motion.div>
             ) : view === 'creator' ? (
-              <motion.div key="creator" className="page-active"><Button variant="ghost" className="font-bold gap-2 mb-6 pressable" onClick={() => handleViewChange('hub')}><ChevronRight className="h-4 w-4 rotate-180" /> Back to Hub</Button><StoryForm onSubmit={handleGenerateStory} isLoading={isLoadingStory} prefill={prefillData} /></motion.div>
+              <motion.div key="creator" className="pb-20"><Button variant="ghost" className="font-bold gap-2 mb-6 pressable" onClick={() => handleViewChange('hub')}><ChevronRight className="h-4 w-4 rotate-180" /> Back to Hub</Button><StoryForm onSubmit={handleGenerateStory} isLoading={isLoadingStory} prefill={prefillData} /></motion.div>
             ) : view === 'reader' && currentStory ? (
-              <motion.div key="reader" className="page-active"><StoryBook story={currentStory} input={currentInput!} onReset={() => handleViewChange('hub')} existingStoryId={currentStoryId} bedtimeMode={bedtimeMode} /></motion.div>
+              <motion.div key="reader"><StoryBook story={currentStory} input={currentInput!} onReset={() => handleViewChange('hub')} existingStoryId={currentStoryId} bedtimeMode={bedtimeMode} /></motion.div>
             ) : view === 'profile' ? (
-              <motion.div key="profile" className="page-active"><ProfileSettings onBack={() => handleViewChange('hub')} /></motion.div>
+              <motion.div key="profile" className="pb-20"><ProfileSettings onBack={() => handleViewChange('hub')} /></motion.div>
             ) : view === 'settings' ? (
-              <motion.div key="settings" className="page-active"><SettingsView /></motion.div>
+              <motion.div key="settings" className="pb-20"><SettingsView /></motion.div>
             ) : null}
           </AnimatePresence>
         </div>

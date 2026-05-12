@@ -84,9 +84,13 @@
   * {
     @apply border-border;
   }
+  html, body {
+    height: 100%;
+    width: 100%;
+    @apply overflow-hidden;
+  }
   body {
     @apply bg-background text-foreground font-body transition-colors duration-500;
-    overscroll-behavior-y: contain;
   }
   
   body:not(.bedtime-mode):not(.theme-dark):not(.theme-warm) {
@@ -261,4 +265,13 @@
 .shooting-star {
   @apply absolute w-[100px] h-[2px] bg-gradient-to-r from-white to-transparent pointer-events-none;
   animation: shooting-star 8s linear infinite;
+}
+
+.nav-active-dot {
+  animation: scale-up 0.2s ease-out forwards;
+}
+
+@keyframes scale-up {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
