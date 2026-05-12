@@ -111,29 +111,23 @@
   }
 }
 
-/* Onboarding Animations */
-@keyframes onboarding-pulse-glow {
-  0%, 100% { text-shadow: 0 0 10px rgba(255,255,255,0.2); transform: scale(1); }
-  50% { text-shadow: 0 0 30px rgba(255,255,255,0.6); transform: scale(1.05); }
-}
-
-.onboarding-logo {
-  animation: onboarding-pulse-glow 3s ease-in-out infinite;
-}
-
-@keyframes float-up {
-  0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
-  10% { opacity: 0.4; }
-  90% { opacity: 0.4; }
-  100% { transform: translateY(-20vh) rotate(360deg); opacity: 0; }
-}
-
-.floating-emoji {
+/* Universe Star Animations */
+.stars-layer {
   position: absolute;
-  pointer-events: none;
-  animation: float-up var(--duration) linear infinite;
-  animation-delay: var(--delay);
-  left: var(--x);
+  inset: 0;
+  background-image: 
+    radial-gradient(1px 1px at 25px 50px, white, transparent),
+    radial-gradient(2px 2px at 100px 150px, white, transparent),
+    radial-gradient(1.5px 1.5px at 200px 100px, white, transparent);
+  background-size: 250px 250px;
+}
+.stars-slow { animation: stars-move 100s linear infinite; opacity: 0.2; }
+.stars-med { animation: stars-move 60s linear infinite reverse; opacity: 0.4; background-size: 350px 350px; }
+.stars-fast { animation: stars-move 30s linear infinite; opacity: 0.1; background-size: 150px 150px; }
+
+@keyframes stars-move {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1000px); }
 }
 
 /* Interaction Polish */
@@ -149,10 +143,6 @@
   transition-duration: 0.08s;
 }
 
-.pressable-released {
-  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
 .card-hover {
   @apply transition-all duration-300;
 }
@@ -162,60 +152,11 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
-.bedtime-mode .card-hover:hover, .theme-dark .card-hover:hover {
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
-}
-
-/* Skeleton Shimmer */
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
 .skeleton-line {
   background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite linear;
   @apply rounded-full h-4 w-full;
-}
-
-.bedtime-mode .skeleton-line, .theme-dark .skeleton-line {
-  background: linear-gradient(90deg, #1A1A2E 25%, #252545 50%, #1A1A2E 75%);
-}
-
-/* Sparkle Burst */
-@keyframes sparkle-up {
-  0% { transform: translateY(0) scale(0); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: translateY(-40px) scale(1.2); opacity: 0; }
-}
-
-.sparkle-particle {
-  position: absolute;
-  pointer-events: none;
-  animation: sparkle-up 0.6s ease-out forwards;
-}
-
-/* Page Transitions */
-.page-transition-wrapper {
-  @apply relative w-full h-full;
-}
-
-.page-enter {
-  opacity: 0;
-  transform: translateX(20px);
-}
-
-.page-exit {
-  opacity: 0;
-  transform: translateX(-20px);
-  transition: opacity 0.2s ease-in, transform 0.2s ease-in;
-}
-
-.page-active {
-  opacity: 1;
-  transform: translateX(0);
-  transition: opacity 0.25s ease-out, transform 0.25s ease-out;
 }
 
 .font-body {
@@ -238,25 +179,8 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.theme-warm .glass {
-  background: rgba(255, 248, 240, 0.8);
-  border: 1px solid rgba(25, 30, 20, 0.05);
-}
-
 .rainbow-bg {
   background: linear-gradient(135deg, #fce4ec 0%, #f3e5f5 25%, #e8eaf6 50%, #e3f2fd 75%, #e0f2f1 100%);
-}
-
-.bedtime-mode .rainbow-bg, .theme-dark .rainbow-bg {
-  background: #0D0D1A !important;
-}
-
-.theme-warm .rainbow-bg {
-  background: #FFF8F0;
-}
-
-.magical-glow {
-  box-shadow: 0 0 20px rgba(167, 139, 250, 0.3);
 }
 
 .storybook-page {
@@ -272,13 +196,6 @@
   background-image: 
     linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px),
     linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
-}
-
-.theme-warm .storybook-page {
-  background: #FFFBF5;
-  background-image: 
-    linear-gradient(90deg, rgba(25,30,20,0.02) 1px, transparent 1px),
-    linear-gradient(rgba(25,30,20,0.02) 1px, transparent 1px);
 }
 
 @keyframes float {
@@ -312,14 +229,4 @@
 .shooting-star {
   @apply absolute w-[100px] h-[2px] bg-gradient-to-r from-white to-transparent pointer-events-none;
   animation: shooting-star 8s linear infinite;
-}
-
-/* Nav Active Dot */
-@keyframes dot-pop {
-  0% { transform: scale(0); opacity: 0; }
-  100% { transform: scale(1); opacity: 1; }
-}
-
-.nav-active-dot {
-  animation: dot-pop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }

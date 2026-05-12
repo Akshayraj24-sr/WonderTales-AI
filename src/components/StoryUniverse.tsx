@@ -5,11 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, 
   Sparkles, 
-  Map as MapIcon, 
   Users, 
   Globe, 
-  Trophy,
-  History,
   Star,
   ChevronLeft
 } from 'lucide-react';
@@ -48,8 +45,9 @@ export function StoryUniverse({ onBack }: StoryUniverseProps) {
   const worldGroups = useMemo(() => {
     const groups: Record<string, StoryMemory[]> = {};
     universe.forEach(m => {
-      if (!groups[m.world_name]) groups[m.world_name] = [];
-      groups[m.world_name].push(m);
+      const name = m.world_name || 'Mystery World';
+      if (!groups[name]) groups[name] = [];
+      groups[name].push(m);
     });
     return groups;
   }, [universe]);
@@ -66,7 +64,7 @@ export function StoryUniverse({ onBack }: StoryUniverseProps) {
         const heroes1 = new Set(worldGroups[w1].map(m => m.character_name));
         const heroes2 = new Set(worldGroups[w2].map(m => m.character_name));
         
-        const intersection = [...heroes1].filter(x => heroes2.has(x));
+        const intersection = [...heroes1].filter(x => x && heroes2.has(x));
         if (intersection.length > 0) {
           links.push({ from: w1, to: w2 });
         }
@@ -84,7 +82,7 @@ export function StoryUniverse({ onBack }: StoryUniverseProps) {
   if (!mounted) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] bg-[#0A0A1A] text-white overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-[500] bg-[#0A0A1A] text-white overflow-hidden flex flex-col">
       {/* Parallax Starfield */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="stars-layer stars-slow" />
@@ -115,15 +113,15 @@ export function StoryUniverse({ onBack }: StoryUniverseProps) {
             <Button onClick={onBack} className="rounded-full bg-accent hover:bg-accent/90 px-8 h-12 font-bold pressable">Start a Story</Button>
           </div>
         ) : (
-          <div className="relative min-w-[800px] min-h-[600px]">
+          <div className="relative min-w-[800px] min-h-[600px] flex items-center justify-center">
             {/* Connection Lines */}
-            <svg className="absolute inset-0 w-full h-full pointer-events-none">
+            <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-20">
               {connections.map((link, i) => (
                 <line 
                   key={i}
-                  x1="50%" y1="50%" // Real positions would be dynamic, for MVP we use a central hub feel
-                  x2={`${(i * 30) % 80 + 10}%`} y2={`${(i * 20) % 80 + 10}%`}
-                  stroke="rgba(167, 139, 250, 0.2)"
+                  x1="50%" y1="50%" 
+                  x2={`${(i * 37) % 80 + 10}%`} y2={`${(i * 23) % 80 + 10}%`}
+                  stroke="rgba(167, 139, 250, 0.4)"
                   strokeWidth="2"
                   strokeDasharray="5,5"
                   className="animate-pulse"
@@ -132,11 +130,11 @@ export function StoryUniverse({ onBack }: StoryUniverseProps) {
             </svg>
 
             {/* Planets */}
-            <div className="flex flex-wrap items-center justify-center gap-16 p-20">
+            <div className="flex flex-wrap items-center justify-center gap-16 p-20 max-w-5xl">
               {Object.entries(worldGroups).map(([name, memories], idx) => {
                 const setting = memories[0].setting;
                 const emoji = SETTING_PLANET[setting] || SETTING_PLANET.Default;
-                const size = 100 + (memories.length - 1) * 30;
+                const size = Math.min(200, 100 + (memories.length - 1) * 20);
                 
                 return (
                   <motion.div
@@ -145,15 +143,17 @@ export function StoryUniverse({ onBack }: StoryUniverseProps) {
                     animate={{ scale: 1, opacity: 1 }}
                     transition={{ delay: idx * 0.1, type: "spring" }}
                     onClick={() => handleWorldClick(name)}
-                    className="relative cursor-pointer group"
-                    style={{ width: size, height: size }}
+                    className="relative cursor-pointer group flex flex-col items-center"
                   >
-                    <div className="absolute inset-0 bg-accent/20 rounded-full blur-2xl group-hover:bg-accent/40 transition-all" />
-                    <div className="relative w-full h-full flex items-center justify-center text-7xl select-none transform group-hover:scale-110 transition-transform">
-                      {emoji}
+                    <div 
+                      className="relative flex items-center justify-center text-7xl select-none transform group-hover:scale-110 transition-transform duration-300"
+                      style={{ width: size, height: size }}
+                    >
+                      <div className="absolute inset-0 bg-accent/20 rounded-full blur-2xl group-hover:bg-accent/40 transition-all" />
+                      <span className="relative z-10">{emoji}</span>
                     </div>
-                    <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 whitespace-nowrap">
-                      <p className="font-headline font-bold text-sm bg-black/40 px-3 py-1 rounded-full backdrop-blur-sm border border-white/10">
+                    <div className="mt-4">
+                      <p className="font-headline font-bold text-sm bg-black/40 px-3 py-1 rounded-full backdrop-blur-sm border border-white/10 text-center whitespace-nowrap">
                         {name}
                       </p>
                     </div>
@@ -167,7 +167,7 @@ export function StoryUniverse({ onBack }: StoryUniverseProps) {
 
       <AnimatePresence>
         {selectedWorld && (
-          <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-4">
+          <div className="fixed inset-0 z-[600] flex items-end sm:items-center justify-center p-4">
             <motion.div 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
@@ -201,11 +201,11 @@ export function StoryUniverse({ onBack }: StoryUniverseProps) {
                         <span className="text-[10px] text-white/30">{new Date(memory.timestamp).toLocaleDateString()}</span>
                       </div>
                       <h4 className="font-bold flex items-center gap-2">
-                        <Users className="h-4 w-4 text-accent" /> {memory.character_name} the {memory.character_type}
+                        <Users className="h-4 w-4 text-accent" /> {memory.character_name || 'A Hero'} the {memory.character_type || 'Friend'}
                       </h4>
-                      <p className="text-sm text-white/70 italic">"{memory.key_event}"</p>
+                      <p className="text-sm text-white/70 italic">"{memory.key_event || 'A magical moment happened.'}"</p>
                       <div className="pt-2 flex items-center gap-2 text-[10px] font-bold text-white/40 uppercase">
-                        <Star className="h-3 w-3 text-yellow-500" /> Memorable Detail: {memory.memorable_detail}
+                        <Star className="h-3 w-3 text-yellow-500" /> Memorable Detail: {memory.memorable_detail || 'Everything was magical!'}
                       </div>
                     </Card>
                   ))}
@@ -217,24 +217,6 @@ export function StoryUniverse({ onBack }: StoryUniverseProps) {
       </AnimatePresence>
 
       <style jsx global>{`
-        .stars-layer {
-          position: absolute;
-          inset: 0;
-          background-image: 
-            radial-gradient(1px 1px at 25px 50px, white, transparent),
-            radial-gradient(2px 2px at 100px 150px, white, transparent),
-            radial-gradient(1.5px 1.5px at 200px 100px, white, transparent);
-          background-size: 250px 250px;
-        }
-        .stars-slow { animation: stars-move 100s linear infinite; opacity: 0.2; }
-        .stars-med { animation: stars-move 60s linear infinite reverse; opacity: 0.4; background-size: 350px 350px; }
-        .stars-fast { animation: stars-move 30s linear infinite; opacity: 0.1; background-size: 150px 150px; }
-        
-        @keyframes stars-move {
-          from { transform: translateY(0); }
-          to { transform: translateY(-1000px); }
-        }
-        
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
