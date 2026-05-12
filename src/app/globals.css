@@ -121,6 +121,41 @@
   scroll-behavior: smooth;
 }
 
+/* Splash Animations */
+@keyframes twinkle-star {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+
+@keyframes shooting-star-anim {
+  0% {
+    transform: translate(200%, -200%) rotate(-45deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate(-100%, 100%) rotate(-45deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-100%, 100%) rotate(-45deg);
+    opacity: 0;
+  }
+}
+
+.shooting-star-streak {
+  position: absolute;
+  width: 80px;
+  height: 2px;
+  background: linear-gradient(90deg, white, transparent);
+  filter: blur(1px);
+  opacity: 0;
+  animation: shooting-star-anim 0.6s linear infinite;
+  pointer-events: none;
+}
+
 /* Onboarding Animations */
 @keyframes onboarding-logo {
   0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(124,58,237,0)); }

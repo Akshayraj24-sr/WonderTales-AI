@@ -29,22 +29,42 @@ const AGE_GROUPS = [
 ];
 
 export function Onboarding({ onComplete }: OnboardingProps) {
-  const [step, setStep] = useState(0); // 0: Welcome, 1: Magic Intro, 2: Meet You, 3: Age, 4: Moods
+  const [step, setStep] = useState(0); // 0: Splash, 1: Welcome, 2: Magic Intro, 3: Meet You, 4: Age, 5: Moods
   const [name, setName] = useState('');
   const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null);
   const [selectedAge, setSelectedAge] = useState<string | null>(null);
   const [selectedMoods, setSelectedMoods] = useState<string[]>([]);
   const [mounted, setMounted] = useState(false);
+  const [stars, setStars] = useState<{ left: string; top: string; size: string; duration: string; delay: string }[]>([]);
 
   useEffect(() => {
     setMounted(true);
+    
+    // Generate stars for splash
+    const newStars = Array.from({ length: 60 }).map(() => ({
+      left: `${Math.random() * 100}%`,
+      top: `${Math.random() * 100}%`,
+      size: `${2 + Math.random() * 1.5}px`,
+      duration: `${1.5 + Math.random() * 2.5}s`,
+      delay: `${Math.random() * 5}s`
+    }));
+    setStars(newStars);
+
     const saved = localStorage.getItem('wondertales_onboarding');
     if (saved) {
       const data = JSON.parse(saved);
       if (data.name) setName(data.name);
       if (data.avatar) setSelectedAvatar(data.avatar);
     }
-  }, []);
+
+    // Auto-advance Splash
+    if (step === 0) {
+      const timer = setTimeout(() => {
+        setStep(1);
+      }, 3500); // 3s splash + 0.5s fade
+      return () => clearTimeout(timer);
+    }
+  }, [step]);
 
   const handleNextStep = () => {
     haptic.tap();
@@ -57,7 +77,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     if (name.trim().length >= 2) {
       haptic.success();
       SoundEngine.play('success');
-      setStep(3);
+      setStep(4);
     }
   };
 
@@ -98,24 +118,76 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
   return (
     <div className="fixed inset-0 z-[1000] overflow-hidden bg-background">
-      <div className="absolute inset-0 pointer-events-none z-0">
-        {['🌟', '🚀', '🐉', '🌈', '📖', '🍭', '🪄', '✨'].map((emoji, i) => (
-          <div
-            key={i}
-            className="floating-emoji text-4xl"
-            style={{
-              '--duration': `${6 + Math.random() * 8}s`,
-              '--delay': `${Math.random() * 5}s`,
-              '--x': `${Math.random() * 95}%`,
-            } as any}
-          >
-            {emoji}
-          </div>
-        ))}
-      </div>
-
       <AnimatePresence mode="wait">
         {step === 0 && (
+          <motion.div
+            key="splash"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="h-full w-full relative flex flex-col items-center justify-center p-8 text-center bg-gradient-to-b from-[#0D0D2B] to-[#1A0533] z-[1100]"
+          >
+            {/* Twinkling Stars */}
+            <div className="absolute inset-0 pointer-events-none">
+              {stars.map((star, i) => (
+                <div
+                  key={i}
+                  className="absolute bg-white rounded-full"
+                  style={{
+                    left: star.left,
+                    top: star.top,
+                    width: star.size,
+                    height: star.size,
+                    animation: `twinkle-star ${star.duration} ease-in-out infinite`,
+                    animationDelay: star.delay,
+                  } as any}
+                />
+              ))}
+              {/* 3 Shooting Stars */}
+              <div className="shooting-star-streak" style={{ animationDelay: '0s', top: '10%', right: '10%' }} />
+              <div className="shooting-star-streak" style={{ animationDelay: '1.2s', top: '30%', right: '30%' }} />
+              <div className="shooting-star-streak" style={{ animationDelay: '2.4s', top: '20%', right: '50%' }} />
+            </div>
+
+            <div className="relative z-10 space-y-6">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 0.6, ease: [0.34, 1.56, 0.64, 1] }}
+                className="text-[80px] leading-none mb-4"
+              >
+                📖
+              </motion.div>
+              
+              <motion.h1
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4, duration: 0.5 }}
+                className="text-white text-4xl md:text-5xl font-headline font-bold tracking-tight"
+              >
+                WonderTales
+              </motion.h1>
+
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.6 }}
+                transition={{ delay: 0.7, duration: 0.5 }}
+                className="text-white text-lg font-medium"
+              >
+                Where YOU are the hero ✨
+              </motion.p>
+            </div>
+
+            {/* White Fade Transition Overlay */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: [0, 0, 1] }}
+              transition={{ times: [0, 0.85, 1], duration: 3.5 }}
+              className="absolute inset-0 bg-white pointer-events-none z-50"
+            />
+          </motion.div>
+        )}
+
+        {step === 1 && (
           <motion.div
             key="welcome"
             initial={{ opacity: 0 }}
@@ -123,6 +195,22 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             exit={{ scale: 0.8, opacity: 0 }}
             className="h-full w-full flex flex-col items-center justify-center p-8 text-center bg-[#0D0D1A] relative overflow-y-auto"
           >
+            <div className="absolute inset-0 pointer-events-none z-0">
+              {['🌟', '🚀', '🐉', '🌈', '📖', '🍭', '🪄', '✨'].map((emoji, i) => (
+                <div
+                  key={i}
+                  className="floating-emoji text-4xl"
+                  style={{
+                    '--duration': `${6 + Math.random() * 8}s`,
+                    '--delay': `${Math.random() * 5}s`,
+                    '--x': `${Math.random() * 95}%`,
+                  } as any}
+                >
+                  {emoji}
+                </div>
+              ))}
+            </div>
+
             <div className="space-y-6 z-10">
               <motion.div
                 initial={{ scale: 0.5, rotate: -10 }}
@@ -146,7 +234,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           </motion.div>
         )}
 
-        {step === 1 && (
+        {step === 2 && (
           <motion.div
             key="magic-intro"
             initial={{ opacity: 0, x: 100 }}
@@ -175,7 +263,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           </motion.div>
         )}
 
-        {step === 2 && (
+        {step === 3 && (
           <motion.div
             key="step-meet"
             initial={{ opacity: 0, scale: 1.1 }}
@@ -219,7 +307,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           </motion.div>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <motion.div
             key="step-age"
             initial={{ x: '100%', opacity: 0 }}
@@ -290,7 +378,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           </motion.div>
         )}
 
-        {step === 4 && (
+        {step === 5 && (
           <motion.div
             key="step-mood"
             initial={{ x: '100%', opacity: 0 }}
