@@ -1,7 +1,6 @@
-
 "use client"
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
@@ -28,6 +27,7 @@ type SignupForm = z.infer<typeof signupSchema>;
 
 export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const auth = useAuth();
   const db = useFirestore();
   const router = useRouter();
@@ -36,6 +36,10 @@ export default function SignupPage() {
   const { register, handleSubmit, formState: { errors } } = useForm<SignupForm>({
     resolver: zodResolver(signupSchema),
   });
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const onSubmit = async (data: SignupForm) => {
     setIsLoading(true);
@@ -71,6 +75,8 @@ export default function SignupPage() {
       setIsLoading(false);
     }
   };
+
+  if (!mounted) return null;
 
   return (
     <div className="min-h-screen rainbow-bg flex items-center justify-center p-4">

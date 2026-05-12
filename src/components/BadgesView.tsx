@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Trophy, 
@@ -10,12 +10,11 @@ import {
   Sparkles, 
   Lock,
   CheckCircle2,
-  Zap,
-  Globe
+  Zap
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { getStreakData } from '@/lib/streak';
-import { getXPData, getLevelInfo, LEVELS } from '@/lib/xp';
+import { getXPData } from '@/lib/xp';
 import { cn } from '@/lib/utils';
 import { SoundEngine } from '@/lib/sound-engine';
 import { haptic } from '@/lib/haptics';
@@ -32,10 +31,18 @@ interface Badge {
 }
 
 export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
-  const streakData = getStreakData();
-  const xpData = getXPData();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const streakData = useMemo(() => getStreakData(), [mounted]);
+  const xpData = useMemo(() => getXPData(), [mounted]);
   
   const badges: Badge[] = useMemo(() => {
+    if (!mounted) return [];
+    
     const storyCount = allStories.length;
     const uniqueMoods = new Set(allStories.map(s => s.input?.storyStyle).filter(Boolean));
 
@@ -128,7 +135,7 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
     ];
 
     return badgeList;
-  }, [streakData, xpData, allStories]);
+  }, [mounted, streakData, xpData, allStories]);
 
   const handleBadgeClick = (badge: Badge) => {
     if (badge.isUnlocked) {
@@ -139,6 +146,12 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
       SoundEngine.play('error');
     }
   };
+
+  if (!mounted) return (
+    <div className="flex items-center justify-center py-20">
+      <Sparkles className="h-12 w-12 animate-pulse text-primary/40" />
+    </div>
+  );
 
   const categories = [
     { id: 'streak', name: 'Streak Badges', icon: <Flame className="h-5 w-5 text-orange-500" /> },
@@ -179,7 +192,6 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
                     : "bg-muted/10 opacity-60 grayscale border border-border/50"
                 )}>
                   <CardContent className="p-8 flex flex-col items-center text-center gap-4">
-                    {/* Badge Icon/Emoji */}
                     <div className={cn(
                       "w-24 h-24 rounded-full flex items-center justify-center text-5xl transition-all duration-500 shadow-inner",
                       badge.isUnlocked 
@@ -211,7 +223,6 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
         </section>
       ))}
 
-      {/* Stats Summary */}
       <section className="pt-8 px-2">
         <Card className="glass rounded-[3rem] border-none shadow-2xl overflow-hidden">
           <CardContent className="p-10 flex flex-col md:flex-row items-center justify-around gap-8 text-center">
