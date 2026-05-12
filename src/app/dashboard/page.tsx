@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -285,14 +284,6 @@ export default function DashboardPage() {
   const [recommendations, setRecommendations] = useState<Recommendation[] | null>(null);
   const [prefillData, setPrefillData] = useState<Partial<StoryInput> | null>(null);
   const [activeActionStory, setActiveActionStory] = useState<any>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const acknowledgedMilestone = useRef<number | null>(null);
-
-  const pullValue = useMotionValue(0);
-  const pullOpacity = useTransform(pullValue, [0, 80], [0, 1]);
-  const pullScale = useTransform(pullValue, [0, 80], [0.8, 1.2]);
-  const pullRotation = useTransform(pullValue, [0, 100], [0, 360]);
 
   useEffect(() => {
     setMounted(true);
@@ -348,8 +339,7 @@ export default function DashboardPage() {
       const { newStreak } = event.detail || {};
       if (!newStreak) return;
       const m = MILESTONES[newStreak as keyof typeof MILESTONES];
-      if (m && acknowledgedMilestone.current !== newStreak) {
-        acknowledgedMilestone.current = newStreak;
+      if (m) {
         haptic.success();
         SoundEngine.play('badge');
         setMilestonePopup({ ...m, count: newStreak });
@@ -449,18 +439,6 @@ export default function DashboardPage() {
     setActiveActionStory(null);
   };
 
-  const handleDrag = (event: any, info: any) => { if (view === 'hub') pullValue.set(Math.max(0, info.offset.y)); };
-  const handleDragEnd = (event: any, info: any) => {
-    if (view === 'hub' && pullValue.get() > 80) {
-      setIsRefreshing(true);
-      haptic.tap();
-      SoundEngine.play('streak');
-      refreshData();
-      setTimeout(() => setIsRefreshing(false), 1000);
-    }
-    pullValue.set(0);
-  };
-
   const handleViewChange = (v: DashboardView) => {
     haptic.tap();
     SoundEngine.play('tap');
@@ -487,7 +465,7 @@ export default function DashboardPage() {
   const isFirstTime = !allStories || allStories.length === 0;
 
   return (
-    <div className={cn("h-screen w-full flex flex-col relative overflow-hidden bg-background", view !== 'reader' && view !== 'universe' && "pb-16")}>
+    <div className={cn("h-[100dvh] w-full flex flex-col relative overflow-hidden bg-background", view !== 'reader' && view !== 'universe' && "pb-16")}>
       {bedtimeMode && <StarsBackground />}
       
       <AnimatePresence>{activeActionStory && <ActionSheet story={activeActionStory} onClose={() => setActiveActionStory(null)} onAction={handleActionSheetChoice} />}</AnimatePresence>
@@ -547,14 +525,8 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto p-4 md:p-10 relative">
+      <main className="flex-1 overflow-y-auto smooth-scroll p-4 md:p-10 relative">
         <div className="max-w-6xl mx-auto">
-          {view === 'hub' && (
-            <motion.div className="absolute top-0 left-0 right-0 h-20 flex items-center justify-center pointer-events-none" style={{ opacity: pullOpacity }}>
-              <motion.div style={{ scale: pullScale, rotate: isRefreshing ? 360 : pullRotation }} animate={isRefreshing ? { rotate: 360 } : {}} transition={isRefreshing ? { repeat: Infinity, duration: 1, ease: "linear" } : {}} className="text-4xl">📖</motion.div>
-            </motion.div>
-          )}
-
           <AnimatePresence mode="wait">
             {isLoadingStory ? (
               <motion.div key="loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto space-y-8 py-20">
@@ -562,7 +534,7 @@ export default function DashboardPage() {
                 <div className="space-y-4"><div className="skeleton-line" /><div className="skeleton-line w-[90%]" /><div className="skeleton-line w-[95%]" /><div className="skeleton-line w-[85%]" /><div className="skeleton-line w-[92%]" /></div>
               </motion.div>
             ) : view === 'hub' ? (
-              <motion.div key="hub" className="space-y-10 pb-20" drag="y" dragConstraints={{ top: 0, bottom: 0 }} onDrag={handleDrag} onDragEnd={handleDragEnd}>
+              <motion.div key="hub" className="space-y-10 pb-20">
                 <header className="relative flex flex-col md:flex-row md:items-center justify-between gap-6 p-8 md:p-12 rounded-[3.5rem] overflow-hidden min-h-[220px]">
                   <MagicalBanner />
                   <div className="relative z-10 space-y-2">
@@ -584,7 +556,7 @@ export default function DashboardPage() {
                         <motion.div 
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className="absolute -top-16 left-1/2 -translate-x-1/2 bg-white text-accent font-bold px-4 py-2 rounded-2xl shadow-2xl whitespace-nowrap border-2 border-primary/20 z-50 pointer-events-none"
+                          className="absolute -top-16 left-1/2 -translate-x-1/2 bg-white text-accent font-bold px-4 py-2 rounded-2xl shadow-2xl whitespace-nowrap border-2 border-primary/20 z-[1200] pointer-events-none"
                         >
                           Tap here to create your first story! ✨
                           <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 border-l-8 border-r-8 border-t-8 border-l-transparent border-r-transparent border-t-white" />
@@ -617,16 +589,37 @@ export default function DashboardPage() {
                       {recentStories?.length ? (
                         recentStories.map((story: any) => <StoryCoverCard key={story.id} story={story} onClick={() => handleContinueStory(story)} onDelete={() => handleDeleteStory(story.id)} onLongPress={setActiveActionStory} />)
                       ) : (
-                        <div className="w-full min-h-[300px] glass rounded-[3rem] border-2 border-dashed border-primary/20 flex flex-col items-center justify-center text-center p-12 bg-[#0D0D1A]/5 relative overflow-hidden">
-                          <div className="absolute inset-0 bg-gradient-to-t from-blue-500/5 to-transparent pointer-events-none" />
-                          <div className="relative z-10 space-y-4">
-                            <div className="relative">
-                              <Library className="h-20 w-20 text-primary/40 mx-auto" />
-                              <Flame className="h-8 w-8 text-orange-400 absolute bottom-0 right-0 animate-pulse drop-shadow-[0_0_10px_rgba(251,146,60,0.8)]" />
+                        <div className="w-full min-h-[350px] glass rounded-[3rem] border-2 border-dashed border-primary/20 flex flex-col items-center justify-center text-center p-12 bg-[#0D0D1A]/10 relative overflow-hidden">
+                          <div className="absolute inset-0 bg-gradient-to-t from-primary/10 to-transparent pointer-events-none" />
+                          <div className="relative z-10 space-y-6 max-w-sm">
+                            <div className="relative inline-block">
+                              <Library className="h-24 w-24 text-primary/30 mx-auto" />
+                              <div className="absolute -bottom-2 right-0">
+                                <Flame className="h-10 w-10 text-orange-400 candle-flicker" />
+                              </div>
                             </div>
-                            <h3 className="text-2xl md:text-3xl font-headline font-bold text-accent">Your first story is waiting to be written... ✨</h3>
-                            <p className="text-muted-foreground font-medium max-w-sm mx-auto">Open the magical portal and discover a world of your own creation.</p>
-                            <Button size="lg" className="mt-4 rounded-full px-10 h-14 text-lg font-bold bg-accent pressable" onClick={() => setView('creator')}>Open Storybook</Button>
+                            <div className="space-y-2">
+                              <h3 className="text-2xl md:text-3xl font-headline font-bold text-accent">Your first story is waiting to be written... ✨</h3>
+                              <p className="text-muted-foreground font-medium">Open the magical portal and discover a world of your own creation.</p>
+                            </div>
+                            <Button size="lg" className="rounded-full px-10 h-14 text-lg font-bold bg-accent pressable shadow-xl" onClick={() => setView('creator')}>Open Storybook</Button>
+                          </div>
+                          {/* Animated Stars in Empty State */}
+                          <div className="absolute inset-0 pointer-events-none">
+                            {Array.from({ length: 15 }).map((_, i) => (
+                              <motion.div
+                                key={i}
+                                className="absolute text-yellow-400/20"
+                                style={{
+                                  left: `${Math.random() * 100}%`,
+                                  top: `${Math.random() * 100}%`,
+                                }}
+                                animate={{ opacity: [0.2, 0.8, 0.2], scale: [0.8, 1.2, 0.8] }}
+                                transition={{ duration: 2 + Math.random() * 3, repeat: Infinity }}
+                              >
+                                ✨
+                              </motion.div>
+                            ))}
                           </div>
                         </div>
                       )}

@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { AvatarBuilder } from './AvatarBuilder';
 import { cn } from '@/lib/utils';
+import { SoundEngine } from '@/lib/sound-engine';
+import { haptic } from '@/lib/haptics';
 
 interface OnboardingProps {
   onComplete: () => void;
@@ -44,22 +46,33 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     }
   }, []);
 
-  const handleNextStep = () => setStep(step + 1);
+  const handleNextStep = () => {
+    haptic.tap();
+    SoundEngine.play('tap');
+    setStep(step + 1);
+  };
 
   const handleAvatarComplete = (avatarString: string) => {
     setSelectedAvatar(avatarString);
     if (name.trim().length >= 2) {
+      haptic.success();
+      SoundEngine.play('success');
       setStep(3);
     }
   };
 
   const toggleMood = (moodId: string) => {
+    haptic.tap();
+    SoundEngine.play('tap');
     setSelectedMoods(prev => 
       prev.includes(moodId) ? prev.filter(m => m !== moodId) : [...prev, moodId]
     );
   };
 
   const handleFinish = () => {
+    haptic.success();
+    SoundEngine.play('success');
+    
     const onboardingData = {
       name,
       avatar: selectedAvatar,
@@ -237,7 +250,11 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                   return (
                     <Card
                       key={age.id}
-                      onClick={() => setSelectedAge(age.id)}
+                      onClick={() => {
+                        haptic.tap();
+                        SoundEngine.play('tap');
+                        setSelectedAge(age.id);
+                      }}
                       className={cn(
                         "p-8 rounded-[3rem] border-4 cursor-pointer transition-all duration-300 text-center space-y-4 relative group pressable",
                         isSelected 

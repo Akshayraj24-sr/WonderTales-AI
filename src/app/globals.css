@@ -87,7 +87,7 @@
   html, body {
     height: 100%;
     width: 100%;
-    @apply overflow-hidden;
+    @apply overflow-hidden scroll-smooth;
   }
   body {
     @apply bg-background text-foreground font-body transition-colors duration-500;
@@ -113,6 +113,12 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-headline;
   }
+}
+
+/* Custom Utilities for Native-feeling scrolling */
+.smooth-scroll {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
 }
 
 /* Onboarding Animations */
