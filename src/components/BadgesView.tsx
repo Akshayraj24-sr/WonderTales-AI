@@ -34,7 +34,6 @@ interface Badge {
 export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
   const streakData = getStreakData();
   const xpData = getXPData();
-  const currentLevel = getLevelInfo(xpData.totalXP);
   
   const badges: Badge[] = useMemo(() => {
     const storyCount = allStories.length;
@@ -161,8 +160,8 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
       {categories.map((cat) => (
         <section key={cat.id} className="space-y-6">
           <div className="flex items-center gap-3 px-4">
-            <div className="p-2 bg-muted rounded-xl">{cat.icon}</div>
-            <h2 className="text-2xl font-headline font-bold">{cat.name}</h2>
+            <div className="p-2 bg-muted/20 rounded-xl">{cat.icon}</div>
+            <h2 className="text-2xl font-headline font-bold text-foreground">{cat.name}</h2>
           </div>
           
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 px-2">
@@ -176,32 +175,32 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
                 <Card className={cn(
                   "relative rounded-[2.5rem] border-none shadow-xl transition-all duration-500 overflow-hidden h-full group pressable",
                   badge.isUnlocked 
-                    ? "bg-gradient-to-br from-white to-primary/5 border-2 border-primary/20" 
-                    : "bg-slate-50 bedtime-mode:bg-slate-800/40 opacity-60 grayscale"
+                    ? "bg-card border-2 border-primary/20 shadow-primary/5" 
+                    : "bg-muted/10 opacity-60 grayscale border border-border/50"
                 )}>
                   <CardContent className="p-8 flex flex-col items-center text-center gap-4">
                     {/* Badge Icon/Emoji */}
                     <div className={cn(
                       "w-24 h-24 rounded-full flex items-center justify-center text-5xl transition-all duration-500 shadow-inner",
                       badge.isUnlocked 
-                        ? "bg-primary/20 scale-110 rotate-0 group-hover:rotate-12" 
-                        : "bg-slate-200 bedtime-mode:bg-slate-700"
+                        ? "bg-primary/10 scale-110 rotate-0 group-hover:rotate-12" 
+                        : "bg-muted/20"
                     )}>
                       {badge.isUnlocked ? (
                         <span>{badge.emoji}</span>
                       ) : (
-                        <Lock className="h-10 w-10 text-slate-400" />
+                        <Lock className="h-10 w-10 text-muted-foreground/50" />
                       )}
                     </div>
 
                     <div className="space-y-1">
-                      <h3 className="font-bold text-lg leading-tight">{badge.name}</h3>
+                      <h3 className="font-bold text-lg leading-tight text-foreground">{badge.name}</h3>
                       <p className="text-xs text-muted-foreground font-medium">{badge.description}</p>
                     </div>
 
                     {badge.isUnlocked && (
                       <div className="absolute top-4 right-4 text-green-500">
-                        <CheckCircle2 className="h-6 w-6 fill-green-50 animate-in zoom-in duration-300" />
+                        <CheckCircle2 className="h-6 w-6 fill-green-50/20 animate-in zoom-in duration-300" />
                       </div>
                     )}
                   </CardContent>
@@ -217,17 +216,17 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
         <Card className="glass rounded-[3rem] border-none shadow-2xl overflow-hidden">
           <CardContent className="p-10 flex flex-col md:flex-row items-center justify-around gap-8 text-center">
             <div className="space-y-2">
-              <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">Total Stories</p>
+              <p className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Total Stories</p>
               <h4 className="text-4xl font-headline font-bold text-accent">{allStories.length}</h4>
             </div>
-            <div className="w-px h-12 bg-muted hidden md:block" />
+            <div className="w-px h-12 bg-border/20 hidden md:block" />
             <div className="space-y-2">
-              <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">Longest Streak</p>
+              <p className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Longest Streak</p>
               <h4 className="text-4xl font-headline font-bold text-orange-400">{streakData.longestStreak} days</h4>
             </div>
-            <div className="w-px h-12 bg-muted hidden md:block" />
+            <div className="w-px h-12 bg-border/20 hidden md:block" />
             <div className="space-y-2">
-              <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">Total XP Earned</p>
+              <p className="text-muted-foreground font-bold uppercase tracking-widest text-[10px]">Total XP Earned</p>
               <h4 className="text-4xl font-headline font-bold text-primary">{xpData.totalXP}</h4>
             </div>
           </CardContent>
