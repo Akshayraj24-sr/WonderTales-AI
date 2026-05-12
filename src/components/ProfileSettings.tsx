@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -119,12 +118,14 @@ export function ProfileSettings({ onBack }: ProfileSettingsProps) {
         <CardHeader className="bg-primary/10 pb-8 pt-10 text-center">
           <div className="relative inline-block mx-auto mb-4">
             <Avatar className="h-32 w-32 ring-4 ring-white shadow-lg overflow-hidden bg-white">
-              <AvatarImage 
-                src={currentAvatarUrl} 
-                className="object-cover"
-              />
+              {currentAvatarUrl?.startsWith('http') || currentAvatarUrl?.startsWith('data:') ? (
+                <AvatarImage 
+                  src={currentAvatarUrl} 
+                  className="object-cover"
+                />
+              ) : null}
               <AvatarFallback className="text-4xl font-bold bg-primary/20 text-primary">
-                {userInitial.toUpperCase()}
+                {currentAvatarUrl || userInitial.toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <button 

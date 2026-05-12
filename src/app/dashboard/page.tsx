@@ -527,7 +527,12 @@ export default function DashboardPage() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-10 w-10 p-0 rounded-full ring-2 ring-primary/20 pressable">
-                <Avatar><AvatarImage src={displayAvatar} /><AvatarFallback className="bg-primary/20 text-primary font-bold">{onboardingData?.avatar || displayName[0]?.toUpperCase()}</AvatarFallback></Avatar>
+                <Avatar>
+                  {displayAvatar?.startsWith('http') || displayAvatar?.startsWith('data:') ? (
+                    <AvatarImage src={displayAvatar} />
+                  ) : null}
+                  <AvatarFallback className="bg-primary/20 text-primary font-bold">{displayAvatar || displayName[0]?.toUpperCase()}</AvatarFallback>
+                </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64 rounded-[2rem] p-4 shadow-2xl border-none bedtime-mode:bg-slate-800">
