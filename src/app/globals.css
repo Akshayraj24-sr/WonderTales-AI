@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -118,7 +119,7 @@
 /* Onboarding Animations */
 @keyframes onboarding-logo {
   0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(124,58,237,0)); }
-  50% { transform: scale(1.05); filter: drop-shadow(0 0 20px rgba(124,58,237,0.4)); }
+  50% { transform: scale(1.05); filter: drop-shadow(0 0 30px rgba(255,255,255,0.6)); }
   100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(124,58,237,0)); }
 }
 
@@ -128,9 +129,9 @@
 
 @keyframes float-emoji {
   0% { transform: translateY(0) rotate(0deg); opacity: 0; }
-  20% { opacity: 0.6; }
-  80% { opacity: 0.6; }
-  100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+  10% { opacity: 0.8; }
+  90% { opacity: 0.8; }
+  100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
 }
 
 .floating-emoji {
@@ -232,10 +233,10 @@
 }
 
 .glass {
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.15);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .bedtime-mode .glass, .theme-dark .glass {
