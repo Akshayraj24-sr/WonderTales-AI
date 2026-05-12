@@ -292,8 +292,11 @@ export default function DashboardPage() {
     const savedBedtime = localStorage.getItem('wondertales_bedtime') === 'true';
     setBedtimeMode(savedBedtime);
     setSoundEnabled(SoundEngine.enabled);
+    
+    // Check if onboarding is complete
     const onboardingComplete = localStorage.getItem('onboardingComplete') === 'true';
     setShowOnboarding(!onboardingComplete);
+    
     const savedOnboarding = localStorage.getItem('wondertales_onboarding');
     if (savedOnboarding) setOnboardingData(JSON.parse(savedOnboarding));
   }, []);
@@ -455,7 +458,18 @@ export default function DashboardPage() {
   };
 
   if (isUserLoading || !user || !mounted) return null;
-  if (showOnboarding) return <Onboarding onComplete={() => setShowOnboarding(false)} />;
+  
+  // Show onboarding if not complete
+  if (showOnboarding) {
+    return (
+      <Onboarding 
+        onComplete={() => {
+          setShowOnboarding(false);
+          refreshData();
+        }} 
+      />
+    );
+  }
 
   const displayName = onboardingData?.name || profileData?.username?.split(' ')[0] || user.displayName?.split(' ')[0] || 'Hero';
   const displayAvatar = onboardingData?.avatar || profileData?.avatarUrl;
@@ -476,7 +490,7 @@ export default function DashboardPage() {
               <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary via-accent to-primary" />
               <div className="text-7xl mb-6">{milestonePopup.emoji}</div>
               <h2 className="text-3xl font-headline font-bold text-accent mb-2">New Milestone!</h2>
-              <p className="text-xl font-bold text-primary mb-4">{milestonePopup.name}</p>
+              <p className="text-[20px] font-bold text-primary mb-4">{milestonePopup.name}</p>
               <p className="text-muted-foreground mb-8">You've reached a {milestonePopup.count} day streak!</p>
               <Button onClick={() => setMilestonePopup(null)} className="w-full rounded-full h-14 text-lg font-bold bg-accent hover:bg-accent/90 pressable">Keep going!</Button>
             </motion.div>
@@ -542,7 +556,7 @@ export default function DashboardPage() {
                 </header>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <Card className="glass rounded-[3rem] border-none shadow-xl bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800"><CardContent className="p-6 md:p-8 flex items-center gap-6 md:gap-8 h-full"><div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-4 md:p-6 rounded-[2rem] md:rounded-[2.5rem]"><Flame className={cn("h-12 w-12 md:h-16 md:w-16 text-orange-500", (streakData?.currentStreak || 0) > 0 ? "animate-pulse" : "opacity-40")} /></div><div>{(streakData?.currentStreak || 0) > 0 ? <div className="flex items-baseline gap-2"><span className="text-3xl md:text-[40px] font-bold leading-none">{streakData?.currentStreak}</span><span className="text-lg md:text-xl font-bold text-muted-foreground">day streak!</span></div> : <h3 className="text-xl md:text-2xl font-headline font-bold">Start your streak today! 🌟</h3>}<p className="text-xs md:text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p></div></CardContent></Card>
-                  <Card onClick={() => handleViewChange('universe')} className="glass rounded-[3rem] border-none shadow-xl overflow-hidden pressable card-hover"><CardContent className="p-6 md:p-8 flex items-center justify-between"><div className="space-y-2"><h3 className="text-xl md:text-2xl font-headline font-bold text-accent flex items-center gap-2"><Globe className="h-5 w-5" /> Story Universe 🌌</h3><p className="text-muted-foreground font-bold text-xs md:text-sm tracking-tight">{universeStats.worldCount} worlds • {universeStats.heroCount} heroes</p><div className="flex gap-2 pt-1">{lastMemories.map((m, i) => <span key={i} className="text-xl">{SETTING_PLANET[m.setting] || '✨'}</span>)}</div></div><ChevronRight className="h-6 w-6 text-accent/50" /></CardContent></Card>
+                  <Card onClick={() => handleViewChange('universe')} className="glass rounded-[3rem] border-none shadow-xl bg-[#0A0A1A] text-white pressable card-hover"><CardContent className="p-6 md:p-8 flex items-center justify-between"><div className="space-y-2"><h3 className="text-xl md:text-2xl font-headline font-bold text-accent flex items-center gap-2"><Globe className="h-5 w-5" /> Story Universe 🌌</h3><p className="text-white/60 font-bold text-xs md:text-sm tracking-tight">{universeStats.worldCount} worlds • {universeStats.heroCount} heroes</p><div className="flex gap-2 pt-1">{lastMemories.map((m, i) => <span key={i} className="text-xl">{SETTING_PLANET[m.setting] || '✨'}</span>)}</div></div><ChevronRight className="h-6 w-6 text-accent/50" /></CardContent></Card>
                 </div>
                 <XpLevelCard />
                 <section className="space-y-6">

@@ -115,6 +115,34 @@
   }
 }
 
+/* Onboarding Animations */
+@keyframes onboarding-logo {
+  0% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(124,58,237,0)); }
+  50% { transform: scale(1.05); filter: drop-shadow(0 0 20px rgba(124,58,237,0.4)); }
+  100% { transform: scale(1); filter: drop-shadow(0 0 0px rgba(124,58,237,0)); }
+}
+
+.onboarding-logo {
+  animation: onboarding-logo 4s ease-in-out infinite;
+}
+
+@keyframes float-emoji {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  20% { opacity: 0.6; }
+  80% { opacity: 0.6; }
+  100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+}
+
+.floating-emoji {
+  position: absolute;
+  bottom: -10vh;
+  left: var(--x);
+  animation: float-emoji var(--duration) linear infinite;
+  animation-delay: var(--delay);
+  pointer-events: none;
+  z-index: 0;
+}
+
 /* Voice Recording Animations */
 @keyframes pulse-ring {
   0% { transform: scale(1); opacity: 1; }
