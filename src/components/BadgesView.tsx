@@ -149,7 +149,7 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
   ];
 
   return (
-    <div className="max-w-6xl mx-auto space-y-12 pb-20">
+    <div className="max-w-6xl mx-auto space-y-12 pb-24">
       <header className="text-center space-y-4">
         <div className="bg-yellow-100 bedtime-mode:bg-yellow-900/30 w-24 h-24 rounded-[2.5rem] flex items-center justify-center mx-auto shadow-lg animate-float">
           <Trophy className="h-12 w-12 text-yellow-600" />
@@ -165,7 +165,7 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
             <h2 className="text-2xl font-headline font-bold">{cat.name}</h2>
           </div>
           
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 px-2">
             {badges.filter(b => b.category === cat.id).map((badge) => (
               <motion.div
                 key={badge.id}
@@ -213,21 +213,21 @@ export function BadgesView({ allStories = [] }: { allStories?: any[] }) {
       ))}
 
       {/* Stats Summary */}
-      <section className="pt-8">
-        <Card className="glass rounded-[3rem] border-none shadow-2xl bg-[#0A0A1A] text-white">
+      <section className="pt-8 px-2">
+        <Card className="glass rounded-[3rem] border-none shadow-2xl overflow-hidden">
           <CardContent className="p-10 flex flex-col md:flex-row items-center justify-around gap-8 text-center">
             <div className="space-y-2">
-              <p className="text-white/60 font-bold uppercase tracking-widest text-xs">Total Stories</p>
+              <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">Total Stories</p>
               <h4 className="text-4xl font-headline font-bold text-accent">{allStories.length}</h4>
             </div>
-            <div className="w-px h-12 bg-white/10 hidden md:block" />
+            <div className="w-px h-12 bg-muted hidden md:block" />
             <div className="space-y-2">
-              <p className="text-white/60 font-bold uppercase tracking-widest text-xs">Longest Streak</p>
+              <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">Longest Streak</p>
               <h4 className="text-4xl font-headline font-bold text-orange-400">{streakData.longestStreak} days</h4>
             </div>
-            <div className="w-px h-12 bg-white/10 hidden md:block" />
+            <div className="w-px h-12 bg-muted hidden md:block" />
             <div className="space-y-2">
-              <p className="text-white/60 font-bold uppercase tracking-widest text-xs">Total XP Earned</p>
+              <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">Total XP Earned</p>
               <h4 className="text-4xl font-headline font-bold text-primary">{xpData.totalXP}</h4>
             </div>
           </CardContent>
