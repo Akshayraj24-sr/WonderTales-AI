@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { AvatarBuilder } from './AvatarBuilder';
+import { cn } from '@/lib/utils';
 
 interface OnboardingProps {
   onComplete: () => void;
@@ -107,7 +108,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ scale: 0.8, opacity: 0 }}
-            className="h-full w-full flex flex-col items-center justify-center p-8 text-center bg-[#0D0D1A] relative"
+            className="h-full w-full flex flex-col items-center justify-center p-8 text-center bg-[#0D0D1A] relative overflow-y-auto"
           >
             <div className="space-y-6 z-10">
               <motion.div
@@ -124,7 +125,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               <p className="text-2xl text-primary/80 font-medium italic">The magic is about to begin...</p>
               <Button 
                 onClick={handleNextStep}
-                className="mt-10 h-20 px-12 text-3xl font-headline font-bold rounded-full bg-primary text-primary-foreground hover:scale-110 transition-transform shadow-2xl"
+                className="mt-10 h-20 px-12 text-3xl font-headline font-bold rounded-full bg-primary text-primary-foreground hover:scale-110 transition-transform shadow-2xl pressable"
               >
                 Let's Go! 🚀
               </Button>
@@ -138,7 +139,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             initial={{ opacity: 0, x: 100 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -100 }}
-            className="h-full w-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-indigo-900 to-purple-900"
+            className="h-full w-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-indigo-900 to-purple-900 overflow-y-auto"
           >
             <div className="space-y-6 z-10 max-w-2xl">
               <motion.div
@@ -153,7 +154,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               <p className="text-2xl text-white/70 font-medium">Every adventure is written just for you, by the stars themselves.</p>
               <Button 
                 onClick={handleNextStep}
-                className="h-16 px-10 text-2xl font-bold rounded-full bg-accent hover:bg-accent/90"
+                className="h-16 px-10 text-2xl font-bold rounded-full bg-accent hover:bg-accent/90 pressable"
               >
                 I'm Ready! 📖
               </Button>
@@ -167,12 +168,12 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             initial={{ opacity: 0, scale: 1.1 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ scale: 1.5, opacity: 0, filter: 'blur(20px)' }}
-            className="h-full w-full flex flex-col items-center justify-center p-8 text-center relative overflow-hidden bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4C1D95]"
+            className="h-full w-full flex flex-col items-center justify-start sm:justify-center p-8 text-center relative overflow-y-auto bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4C1D95]"
           >
             <motion.div 
               initial={{ y: -50, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              className="z-10 space-y-8 max-w-2xl w-full"
+              className="z-10 space-y-8 max-w-2xl w-full py-10"
             >
               <div className="space-y-2">
                 <h1 className="text-5xl md:text-7xl font-headline font-bold text-white onboarding-logo drop-shadow-2xl">
@@ -213,7 +214,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             exit={{ x: '-100%', opacity: 0 }}
             className="h-full w-full bg-white bedtime-mode:bg-slate-900 flex flex-col"
           >
-            <div className="h-3 w-full bg-primary/20">
+            <div className="h-3 w-full bg-primary/20 shrink-0">
               <motion.div 
                 initial={{ width: 0 }} 
                 animate={{ width: '60%' }} 
@@ -221,7 +222,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               />
             </div>
             
-            <div className="flex-1 flex flex-col items-center justify-center p-8 max-w-4xl mx-auto w-full space-y-12">
+            <div className="flex-1 flex flex-col items-center justify-start sm:justify-center p-8 max-w-4xl mx-auto w-full space-y-12 overflow-y-auto py-12">
               <header className="text-center space-y-4">
                 <div className="text-[100px] mb-4 animate-float drop-shadow-2xl">{selectedAvatar}</div>
                 <h2 className="text-4xl md:text-5xl font-headline font-bold text-accent">
@@ -264,7 +265,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               <Button
                 disabled={!selectedAge}
                 onClick={handleNextStep}
-                className="h-16 px-12 text-xl font-bold rounded-full bg-accent hover:bg-accent/90 shadow-xl disabled:bg-slate-200 disabled:text-slate-400 pressable"
+                className="h-16 px-12 text-xl font-bold rounded-full bg-accent hover:bg-accent/90 shadow-xl disabled:bg-slate-200 disabled:text-slate-400 pressable shrink-0"
               >
                 Almost There! <ChevronRight className="ml-2 h-6 w-6" />
               </Button>
@@ -279,7 +280,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             animate={{ x: 0, opacity: 1 }}
             className="h-full w-full bg-white bedtime-mode:bg-slate-900 flex flex-col"
           >
-            <div className="h-3 w-full bg-primary/20">
+            <div className="h-3 w-full bg-primary/20 shrink-0">
               <motion.div 
                 initial={{ width: '60%' }} 
                 animate={{ width: '100%' }} 
@@ -287,7 +288,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
               />
             </div>
 
-            <div className="flex-1 flex flex-col items-center justify-center p-8 max-w-2xl mx-auto w-full space-y-12">
+            <div className="flex-1 flex flex-col items-center justify-start sm:justify-center p-8 max-w-2xl mx-auto w-full space-y-12 overflow-y-auto py-12">
               <header className="text-center space-y-4">
                 <div className="bg-primary/10 w-20 h-20 rounded-3xl flex items-center justify-center mx-auto mb-4">
                   <Sparkles className="h-10 w-10 text-primary" />
@@ -327,7 +328,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
               <Button
                 onClick={handleFinish}
-                className="h-20 px-16 text-3xl font-headline font-bold rounded-full bg-accent hover:bg-accent/90 shadow-2xl pressable"
+                className="h-20 px-16 text-3xl font-headline font-bold rounded-full bg-accent hover:bg-accent/90 shadow-2xl pressable shrink-0"
               >
                 START MY ADVENTURE! 🚀
               </Button>
@@ -337,8 +338,4 @@ export function Onboarding({ onComplete }: OnboardingProps) {
       </AnimatePresence>
     </div>
   );
-}
-
-function cn(...classes: any[]) {
-  return classes.filter(Boolean).join(' ');
 }
