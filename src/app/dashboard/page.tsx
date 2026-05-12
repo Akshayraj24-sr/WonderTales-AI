@@ -38,6 +38,7 @@ import { SettingsView } from '@/components/SettingsView';
 import { BottomNav } from '@/components/BottomNav';
 import { Onboarding } from '@/components/Onboarding';
 import { BadgesView } from '@/components/BadgesView';
+import { MagicalBanner } from '@/components/MagicalBanner';
 import { generateAIStory, type StoryInput, type StoryOutput } from '@/ai/flows/ai-story-generation-flow';
 import { collection, query, orderBy, limit, doc } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
@@ -62,12 +63,12 @@ import { generateShareImage } from '@/lib/export-utils';
 import { SoundEngine } from '@/lib/sound-engine';
 
 const SETTING_THEMES: Record<string, { gradient: string; emojis: string[] }> = {
-  Space: { gradient: "from-[#0D0D2B] to-[#4A0080]", emojis: ["🚀", "🪐", "⭐", "🛸", "☄️", "👽", "🛰️"] },
-  Forest: { gradient: "from-[#0A3D0A] to-[#228B22]", emojis: ["🌲", "🍄", "🦉", "🦌", "🌿", "🐿️", "🦊"] },
-  Ocean: { gradient: "from-[#003366] to-[#0099CC]", emojis: ["🐬", "🐙", "🐚", "🐠", "🌊", "🐋", "🦈"] },
-  Castle: { gradient: "from-[#3D0000] to-[#B8860B]", emojis: ["🏰", "⚔️", "👑", "🛡️", "🐉", "🧙", "💎"] },
-  City: { gradient: "from-[#1A1A2E] to-[#16213E]", emojis: ["🏙️", "🚕", "🏢", "🚉", "🗼", "🌇", "🍕"] },
-  Default: { gradient: "from-[#7C3AED] to-[#A855F7]", emojis: ["✨", "🌈", "🍭", "🎈", "🎭", "🪄", "🌟"] }
+  Space: { gradient: "from-[#0D0D2B] to-[#4A0080]", emojis: ["🚀", "🪐", "⭐", "🛸", "☄️"] },
+  Forest: { gradient: "from-[#0A3D0A] to-[#228B22]", emojis: ["🌲", "🍄", "🦉", "🌿", "🦊"] },
+  Ocean: { gradient: "from-[#003366] to-[#0099CC]", emojis: ["🐬", "🐙", "🐚", "🐠", "🌊"] },
+  Castle: { gradient: "from-[#3D0000] to-[#B8860B]", emojis: ["🏰", "🛡️", "🐉", "🧙", "💎"] },
+  City: { gradient: "from-[#1A1A2E] to-[#16213E]", emojis: ["🏙️", "🚕", "🏢", "🌇", "🍕"] },
+  Default: { gradient: "from-[#7C3AED] to-[#A855F7]", emojis: ["✨", "🌈", "🍭", "🪄", "🌟"] }
 };
 
 const SETTING_PLANET: Record<string, string> = {
@@ -101,10 +102,11 @@ function StoryCoverCard({ story, onClick, onDelete, onLongPress }: {
       const seed = story.id.charCodeAt(i % story.id.length);
       return {
         emoji,
-        left: `${(seed * 7) % 80 + 10}%`,
-        top: `${(seed * 13) % 60 + 10}%`,
+        left: `${(seed * 7) % 70 + 15}%`,
+        top: `${(seed * 13) % 50 + 15}%`,
         delay: `${(seed % 5)}s`,
-        duration: `${3 + (seed % 3)}s`
+        duration: `${4 + (seed % 4)}s`,
+        scale: 0.8 + (seed % 10) / 10
       };
     });
   }, [story.id, theme.emojis]);
@@ -147,17 +149,16 @@ function StoryCoverCard({ story, onClick, onDelete, onLongPress }: {
         </button>
       )}
 
-      <div className="absolute top-1 right-1 z-20">
-        <Sparkles className="h-4 w-4 text-yellow-300 opacity-60 group-hover:opacity-100" />
-      </div>
-
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none opacity-40">
         {emojiPositions.map((pos, i) => (
           <motion.div
             key={i}
-            className="absolute text-2xl"
-            style={{ left: pos.left, top: pos.top }}
-            animate={{ y: [0, -6, 0] }}
+            className="absolute text-xl"
+            style={{ left: pos.left, top: pos.top, scale: pos.scale }}
+            animate={{ 
+              y: [0, -10, 0],
+              rotate: [0, 5, -5, 0]
+            }}
             transition={{ duration: parseFloat(pos.duration), repeat: Infinity, delay: parseFloat(pos.delay) }}
           >
             {pos.emoji}
@@ -165,9 +166,15 @@ function StoryCoverCard({ story, onClick, onDelete, onLongPress }: {
         ))}
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 p-3 z-10 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
-        <p className="text-[10px] text-white/70 font-bold truncate mb-0.5">
-          {story.input?.characterName || 'Brave Friend'}
+      <div className="absolute inset-0 flex items-center justify-center p-4">
+        <div className="text-5xl drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]">
+          {story.chapters?.[0]?.emoji_illustration || '📖'}
+        </div>
+      </div>
+
+      <div className="absolute bottom-0 left-0 right-0 p-3 z-10 bg-gradient-to-t from-black/90 via-black/40 to-transparent">
+        <p className="text-[9px] text-white/70 font-bold truncate mb-0.5 uppercase tracking-widest">
+          {story.input?.characterName || 'Hero'}
         </p>
         <h4 className="text-xs font-bold text-white leading-tight line-clamp-2">
           {story.title}
@@ -208,7 +215,6 @@ function StarsBackground() {
         />
       ))}
       <div className="shooting-star" style={{ top: '20%', right: '10%' }} />
-      <div className="shooting-star" style={{ top: '60%', right: '30%', animationDelay: '4s' }} />
     </div>
   );
 }
@@ -332,6 +338,9 @@ export default function DashboardPage() {
       setXpData(getXPData());
       setRecommendations(generateRecommendations());
       setUniverseStats(getUniverseStats());
+      
+      const savedOnboarding = localStorage.getItem('wondertales_onboarding');
+      if (savedOnboarding) setOnboardingData(JSON.parse(savedOnboarding));
     };
 
     const handleMilestone = (event: any) => {
@@ -547,13 +556,24 @@ export default function DashboardPage() {
               </motion.div>
             ) : view === 'hub' ? (
               <motion.div key="hub" className="space-y-10 pb-20" drag="y" dragConstraints={{ top: 0, bottom: 0 }} onDrag={handleDrag} onDragEnd={handleDragEnd}>
-                <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                  <div><h1 className="text-3xl md:text-4xl font-headline font-bold flex items-center gap-3">Welcome, {displayName}! {onboardingData?.avatar && <span className="text-[28px]">{onboardingData.avatar}</span>}</h1><p className="text-muted-foreground font-medium text-lg">Your magical world awaits...</p></div>
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <Button variant="outline" size="lg" className="rounded-full border-2 border-accent text-accent px-6 h-12 text-base font-bold gap-2 pressable" onClick={() => handleViewChange('universe')}><Globe className="h-5 w-5" /> My Universe</Button>
-                    <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-lg px-8 h-12 text-base font-bold gap-2 pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setPrefillData(null); setView('creator'); }}><Plus className="h-5 w-5" /> Create New Tale</Button>
+                <header className="relative flex flex-col md:flex-row md:items-center justify-between gap-6 p-8 md:p-12 rounded-[3.5rem] overflow-hidden min-h-[220px]">
+                  <MagicalBanner />
+                  <div className="relative z-10 space-y-2">
+                    <h1 className="text-3xl md:text-5xl font-headline font-bold text-white flex items-center gap-3 drop-shadow-lg">
+                      Welcome back, {displayName}! {onboardingData?.avatar && <span className="text-[32px] md:text-[48px] animate-float">{onboardingData.avatar}</span>}
+                    </h1>
+                    <p className="text-white/80 font-medium text-lg md:text-xl drop-shadow-md">Your magical night sky is full of stories...</p>
+                  </div>
+                  <div className="relative z-10 flex flex-col sm:flex-row gap-3">
+                    <Button variant="outline" size="lg" className="rounded-full border-2 border-white/40 text-white hover:bg-white/10 px-6 h-14 text-base font-bold gap-2 pressable backdrop-blur-sm" onClick={() => handleViewChange('universe')}>
+                      <Globe className="h-5 w-5" /> My Universe
+                    </Button>
+                    <Button size="lg" className="rounded-full bg-accent hover:bg-accent/90 shadow-xl px-8 h-14 text-base font-bold gap-2 pressable" onClick={() => { haptic.tap(); SoundEngine.play('tap'); setPrefillData(null); setView('creator'); }}>
+                      <Plus className="h-5 w-5" /> Create New Tale
+                    </Button>
                   </div>
                 </header>
+
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <Card className="glass rounded-[3rem] border-none shadow-xl bg-gradient-to-br from-white to-orange-50/30 bedtime-mode:from-slate-800"><CardContent className="p-6 md:p-8 flex items-center gap-6 md:gap-8 h-full"><div className="bg-orange-100 bedtime-mode:bg-orange-900/30 p-4 md:p-6 rounded-[2rem] md:rounded-[2.5rem]"><Flame className={cn("h-12 w-12 md:h-16 md:w-16 text-orange-500", (streakData?.currentStreak || 0) > 0 ? "animate-pulse" : "opacity-40")} /></div><div>{(streakData?.currentStreak || 0) > 0 ? <div className="flex items-baseline gap-2"><span className="text-3xl md:text-[40px] font-bold leading-none">{streakData?.currentStreak}</span><span className="text-lg md:text-xl font-bold text-muted-foreground">day streak!</span></div> : <h3 className="text-xl md:text-2xl font-headline font-bold">Start your streak today! 🌟</h3>}<p className="text-xs md:text-sm text-slate-400 font-bold mt-1 uppercase tracking-widest">Best: {streakData?.longestStreak || 0} days</p></div></CardContent></Card>
                   <Card onClick={() => handleViewChange('universe')} className="glass rounded-[3rem] border-none shadow-xl bg-[#0A0A1A] text-white pressable card-hover"><CardContent className="p-6 md:p-8 flex items-center justify-between"><div className="space-y-2"><h3 className="text-xl md:text-2xl font-headline font-bold text-accent flex items-center gap-2"><Globe className="h-5 w-5" /> Story Universe 🌌</h3><p className="text-white/60 font-bold text-xs md:text-sm tracking-tight">{universeStats.worldCount} worlds • {universeStats.heroCount} heroes</p><div className="flex gap-2 pt-1">{lastMemories.map((m, i) => <span key={i} className="text-xl">{SETTING_PLANET[m.setting] || '✨'}</span>)}</div></div><ChevronRight className="h-6 w-6 text-accent/50" /></CardContent></Card>

@@ -1,20 +1,19 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, ChevronRight, Wand2, Star, Check, Rocket, Zap } from 'lucide-react';
+import { Sparkles, ChevronRight, Wand2, Star, Check, Rocket, Zap, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { AvatarBuilder } from './AvatarBuilder';
 
 interface OnboardingProps {
   onComplete: () => void;
 }
 
-const AVATARS = ['🧙‍♂️', '👸', '🦸', '🧚', '🐉', '🚀', '🦊', '🧜‍♀️', '🦁', '🤖', '🧝', '🦄'];
 const MOODS = [
   { id: 'Funny', emoji: '😂', label: 'Funny' },
   { id: 'Adventure', emoji: '🤩', label: 'Adventure' },
@@ -39,17 +38,26 @@ export function Onboarding({ onComplete }: OnboardingProps) {
 
   useEffect(() => {
     setMounted(true);
+    // Prefill name if available from landing page
+    const saved = localStorage.getItem('wondertales_onboarding');
+    if (saved) {
+      const data = JSON.parse(saved);
+      if (data.name) setName(data.name);
+      if (data.avatar) setSelectedAvatar(data.avatar);
+    }
   }, []);
 
   const handleNextStep = () => setStep(step + 1);
 
-  const handleJoinNow = () => {
-    if (name.trim().length < 2 || !selectedAvatar) return;
-    setIsJoining(true);
-    setTimeout(() => {
-      setStep(2);
-      setIsJoining(false);
-    }, 800);
+  const handleAvatarComplete = (avatarString: string) => {
+    setSelectedAvatar(avatarString);
+    if (name.trim().length >= 2) {
+      setIsJoining(true);
+      setTimeout(() => {
+        setStep(2);
+        setIsJoining(false);
+      }, 800);
+    }
   };
 
   const toggleMood = (moodId: string) => {
@@ -114,80 +122,34 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             <motion.div 
               initial={{ y: -50, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              className="z-10 space-y-12 max-w-2xl w-full"
+              className="z-10 space-y-8 max-w-2xl w-full"
             >
-              <div className="space-y-4">
-                <h1 className="text-6xl md:text-8xl font-headline font-bold text-white onboarding-logo drop-shadow-2xl">
+              <div className="space-y-2">
+                <h1 className="text-5xl md:text-7xl font-headline font-bold text-white onboarding-logo drop-shadow-2xl">
                   WonderTales
                 </h1>
-                <p className="text-2xl md:text-3xl text-white/80 font-medium italic">
+                <p className="text-xl md:text-2xl text-white/80 font-medium italic">
                   Create your magical identity! ✨
                 </p>
               </div>
 
-              <Card className="glass border-none rounded-[3rem] p-8 md:p-12 shadow-2xl space-y-10">
-                <div className="space-y-6">
-                  <p className="text-xl font-bold text-white/90">What is your hero name? 📖</p>
+              <Card className="glass border-none rounded-[3rem] p-8 md:p-10 shadow-2xl space-y-6">
+                <div className="space-y-4">
+                  <p className="text-lg font-bold text-white/90">What is your hero name? 📖</p>
                   <Input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Type your name..."
-                    className="h-16 text-2xl font-headline rounded-2xl border-white/20 bg-white/10 text-white placeholder:text-white/40 text-center focus:ring-4 focus:ring-white/20 transition-all"
+                    className="h-14 text-xl font-headline rounded-2xl border-white/20 bg-white/10 text-white placeholder:text-white/40 text-center focus:ring-4 focus:ring-white/20 transition-all"
                   />
                 </div>
 
-                <div className="space-y-6">
-                  <p className="text-xl font-bold text-white/90">Pick your avatar! 🧙‍♂️</p>
-                  <ScrollArea className="w-full whitespace-nowrap pb-4">
-                    <div className="flex gap-4 px-2">
-                      {AVATARS.map((avatar) => (
-                        <button
-                          key={avatar}
-                          onClick={() => setSelectedAvatar(avatar)}
-                          className={cn(
-                            "text-6xl h-24 w-24 flex items-center justify-center rounded-full transition-all duration-300 pressable shrink-0",
-                            selectedAvatar === avatar 
-                              ? "bg-white/30 ring-4 ring-white scale-110 shadow-[0_0_20px_rgba(255,255,255,0.4)]" 
-                              : "bg-black/10 hover:bg-white/10"
-                          )}
-                        >
-                          {avatar}
-                        </button>
-                      ))}
-                    </div>
-                    <ScrollBar orientation="horizontal" />
-                  </ScrollArea>
+                <div className="bg-white/5 p-6 rounded-[2.5rem] border border-white/10">
+                  <p className="text-lg font-bold text-white/90 mb-4 flex items-center justify-center gap-2">
+                    <User className="h-5 w-5" /> Build Your Hero
+                  </p>
+                  <AvatarBuilder onComplete={handleAvatarComplete} initialAvatar={selectedAvatar || undefined} />
                 </div>
-
-                <Button
-                  disabled={name.trim().length < 2 || !selectedAvatar || isJoining}
-                  onClick={handleJoinNow}
-                  className={cn(
-                    "w-full h-20 text-3xl font-headline font-bold rounded-full transition-all shadow-2xl overflow-hidden relative",
-                    name.trim().length >= 2 && selectedAvatar 
-                      ? "bg-white text-[#7C3AED] hover:scale-105 active:scale-95" 
-                      : "bg-white/20 text-white/40"
-                  )}
-                >
-                  {isJoining ? (
-                    <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1 }}>
-                      <Sparkles className="h-8 w-8" />
-                    </motion.div>
-                  ) : (
-                    <span className="flex items-center gap-3">
-                      JOIN THE MAGIC! <Zap className="h-8 w-8 fill-current" />
-                    </span>
-                  )}
-                  
-                  {/* Subtle pulsing glow */}
-                  {name.trim().length >= 2 && selectedAvatar && !isJoining && (
-                    <motion.div
-                      className="absolute inset-0 bg-white/20"
-                      animate={{ opacity: [0, 0.4, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                    />
-                  )}
-                </Button>
               </Card>
             </motion.div>
           </motion.div>
@@ -199,7 +161,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             initial={{ x: '100%', opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: '-100%', opacity: 0 }}
-            className="h-full w-full bg-white flex flex-col"
+            className="h-full w-full bg-white bedtime-mode:bg-slate-900 flex flex-col"
           >
             <div className="h-3 w-full bg-primary/20">
               <motion.div 
@@ -211,7 +173,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             
             <div className="flex-1 flex flex-col items-center justify-center p-8 max-w-4xl mx-auto w-full space-y-12">
               <header className="text-center space-y-4">
-                <div className="text-7xl mb-4 animate-float">{selectedAvatar}</div>
+                <div className="text-[100px] mb-4 animate-float drop-shadow-2xl">{selectedAvatar}</div>
                 <h2 className="text-4xl md:text-5xl font-headline font-bold text-accent">
                   Welcome, {name}! 🌟
                 </h2>
@@ -229,7 +191,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                         "p-8 rounded-[3rem] border-4 cursor-pointer transition-all duration-300 text-center space-y-4 relative group pressable",
                         isSelected 
                           ? "border-primary bg-primary/5 shadow-xl scale-[1.05]" 
-                          : "border-slate-100 hover:border-primary/20"
+                          : "border-slate-100 bedtime-mode:border-slate-800 hover:border-primary/20"
                       )}
                     >
                       <div className="text-6xl group-hover:scale-110 transition-transform">
@@ -265,7 +227,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             key="step3"
             initial={{ x: '100%', opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
-            className="h-full w-full bg-white flex flex-col"
+            className="h-full w-full bg-white bedtime-mode:bg-slate-900 flex flex-col"
           >
             <div className="h-3 w-full bg-primary/20">
               <motion.div 
@@ -296,7 +258,7 @@ export function Onboarding({ onComplete }: OnboardingProps) {
                         "p-8 rounded-[3rem] border-4 cursor-pointer transition-all duration-200 text-center space-y-4 relative group pressable",
                         isSelected 
                           ? "border-primary bg-primary/5 shadow-xl scale-[1.02]" 
-                          : "border-slate-100 hover:border-primary/20"
+                          : "border-slate-100 bedtime-mode:border-slate-800 hover:border-primary/20"
                       )}
                     >
                       {isSelected && (

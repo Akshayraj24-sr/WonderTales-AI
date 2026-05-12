@@ -1,10 +1,9 @@
-
 "use client"
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Stars, Zap, ChevronRight, Wand2, ShieldCheck, Heart } from 'lucide-react';
+import { Sparkles, Stars, Zap, ChevronRight, Wand2, ShieldCheck, Heart, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -14,8 +13,8 @@ import { cn } from '@/lib/utils';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { SoundEngine } from '@/lib/sound-engine';
 import { haptic } from '@/lib/haptics';
-
-const AVATARS = ['🧙‍♂️', '👸', '🦸', '🧚', '🐉', '🚀', '🦊', '🧜‍♀️', '🦁', '🤖', '🧝', '🦄'];
+import { MagicalBanner } from '@/components/MagicalBanner';
+import { AvatarBuilder } from '@/components/AvatarBuilder';
 
 export default function LandingPage() {
   const { user, isUserLoading } = useUser();
@@ -32,17 +31,23 @@ export default function LandingPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const handleJoinNow = () => {
-    if (name.trim().length < 2 || !selectedAvatar) return;
+  const handleAvatarComplete = (avatarString: string) => {
+    setSelectedAvatar(avatarString);
+    if (name.trim().length >= 2) {
+      handleJoinNow(avatarString);
+    }
+  };
+
+  const handleJoinNow = (avatar: string) => {
+    if (name.trim().length < 2 || !avatar) return;
     
     haptic.success();
     SoundEngine.play('success');
     setIsJoining(true);
 
-    // Save choice to local storage for signup page to pick up
     const onboardingData = {
       name,
-      avatar: selectedAvatar,
+      avatar: avatar,
     };
     localStorage.setItem('wondertales_onboarding', JSON.stringify(onboardingData));
 
@@ -54,23 +59,8 @@ export default function LandingPage() {
   if (isUserLoading || !mounted) return null;
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-gradient-to-br from-[#7C3AED] via-[#6D28D9] to-[#4C1D95] text-white">
-      {/* Floating Emojis Background */}
-      <div className="absolute inset-0 pointer-events-none z-0">
-        {['🌟', '🚀', '🐉', '🌈', '📖', '🍭', '🪄', '✨'].map((emoji, i) => (
-          <div
-            key={i}
-            className="floating-emoji text-4xl"
-            style={{
-              '--duration': `${6 + Math.random() * 8}s`,
-              '--delay': `${Math.random() * 5}s`,
-              '--x': `${Math.random() * 95}%`,
-            } as any}
-          >
-            {emoji}
-          </div>
-        ))}
-      </div>
+    <div className="min-h-screen relative overflow-hidden bg-[#0D0D1A] text-white">
+      <MagicalBanner />
 
       <nav className="relative z-50 flex justify-between items-center px-8 py-6 max-w-7xl mx-auto">
         <div className="flex items-center gap-2">
@@ -105,7 +95,7 @@ export default function LandingPage() {
                 </p>
               </div>
 
-              <Card className="glass border-none rounded-[3rem] p-8 md:p-10 shadow-2xl space-y-8">
+              <Card className="glass border-none rounded-[3rem] p-8 md:p-12 shadow-2xl space-y-8">
                 <div className="space-y-6">
                   <p className="text-xl font-bold text-white/90">What is your hero name? 📖</p>
                   <Input
@@ -116,55 +106,16 @@ export default function LandingPage() {
                   />
                 </div>
 
-                <div className="space-y-6">
-                  <p className="text-xl font-bold text-white/90">Pick your avatar! 🧙‍♂️</p>
-                  <ScrollArea className="w-full whitespace-nowrap pb-4">
-                    <div className="flex gap-4 px-2">
-                      {AVATARS.map((avatar) => (
-                        <button
-                          key={avatar}
-                          onClick={() => {
-                            setSelectedAvatar(avatar);
-                            haptic.tap();
-                            SoundEngine.play('tap');
-                          }}
-                          className={cn(
-                            "text-6xl h-24 w-24 flex items-center justify-center rounded-full transition-all duration-300 pressable shrink-0",
-                            selectedAvatar === avatar 
-                              ? "bg-white/30 ring-4 ring-white scale-110 shadow-[0_0_20px_rgba(255,255,255,0.4)]" 
-                              : "bg-black/10 hover:bg-white/10"
-                          )}
-                        >
-                          {avatar}
-                        </button>
-                      ))}
-                    </div>
-                    <ScrollBar orientation="horizontal" />
-                  </ScrollArea>
+                <div className="bg-white/5 p-6 rounded-[2.5rem] border border-white/10">
+                  <p className="text-xl font-bold text-white/90 mb-6 flex items-center justify-center gap-2">
+                    <User className="h-6 w-6" /> Build Your Magical Avatar
+                  </p>
+                  <AvatarBuilder onComplete={handleAvatarComplete} initialAvatar={selectedAvatar || undefined} />
                 </div>
 
-                <Button
-                  disabled={name.trim().length < 2 || !selectedAvatar}
-                  onClick={handleJoinNow}
-                  className={cn(
-                    "w-full h-20 text-3xl font-headline font-bold rounded-full transition-all shadow-2xl overflow-hidden relative",
-                    name.trim().length >= 2 && selectedAvatar 
-                      ? "bg-white text-[#7C3AED] hover:scale-105 active:scale-95" 
-                      : "bg-white/20 text-white/40"
-                  )}
-                >
-                  <span className="flex items-center gap-3">
-                    JOIN THE MAGIC! <Zap className="h-8 w-8 fill-current" />
-                  </span>
-                  
-                  {name.trim().length >= 2 && selectedAvatar && (
-                    <motion.div
-                      className="absolute inset-0 bg-white/20"
-                      animate={{ opacity: [0, 0.4, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                    />
-                  )}
-                </Button>
+                <div className="flex items-center justify-center gap-2 text-white/40 text-sm italic">
+                  <Sparkles className="h-4 w-4" /> Pick a character and magical powers!
+                </div>
               </Card>
 
               <div className="flex flex-col md:flex-row items-center justify-center gap-8 text-white/60 font-bold uppercase tracking-widest text-sm pt-4">
