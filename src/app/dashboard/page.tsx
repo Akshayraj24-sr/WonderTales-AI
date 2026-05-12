@@ -69,6 +69,15 @@ const SETTING_THEMES: Record<string, { gradient: string; emojis: string[] }> = {
   Default: { gradient: "from-[#7C3AED] to-[#A855F7]", emojis: ["✨", "🌈", "🍭", "🎈", "🎭", "🪄", "🌟"] }
 };
 
+const SETTING_PLANET: Record<string, string> = {
+  'Space': '🪐',
+  'Forest': '🌿',
+  'Ocean': '💧',
+  'Castle': '🏰',
+  'City': '🏙️',
+  'Default': '✨'
+};
+
 const MILESTONES = {
   3: { name: 'Story Starter', emoji: '🌱' },
   7: { name: 'On Fire', emoji: '🔥' },
