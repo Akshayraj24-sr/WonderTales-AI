@@ -36,8 +36,7 @@ const storyQuizFlow = ai.defineFlow(
     outputSchema: StoryQuizOutputSchema,
   },
   async (input) => {
-    const { output } = await ai.generate({
-      prompt: `You are a friendly teacher. Based on this children's story, create a comprehension quiz with exactly 3 multiple choice questions.
+    const promptText = `You are a friendly teacher. Based on this children's story, create a comprehension quiz with exactly 3 multiple choice questions.
       
       Story Text:
       ${input.fullStoryText}
@@ -46,10 +45,26 @@ const storyQuizFlow = ai.defineFlow(
       - Keep language very simple for children aged 5-10.
       - Each question must have exactly 4 clear options.
       - Provide a fun, encouraging fact after each answer.
-      - Return the data as a JSON array of 3 question objects.`,
-      output: { schema: StoryQuizOutputSchema },
-    });
+      - Return the data as a JSON array of 3 question objects.`;
 
-    return output!;
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const { output } = await ai.generate({
+          prompt: promptText,
+          output: { schema: StoryQuizOutputSchema },
+        });
+        return output!;
+      } catch (e: any) {
+        lastError = e;
+        const errorMessage = e.message || '';
+        if (errorMessage.includes('503') || errorMessage.includes('UNAVAILABLE') || errorMessage.includes('demand')) {
+          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+          continue;
+        }
+        throw e;
+      }
+    }
+    throw lastError;
   },
 );

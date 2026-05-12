@@ -32,14 +32,29 @@ const extractMemoryFlow = ai.defineFlow(
     outputSchema: ExtractMemoryOutputSchema,
   },
   async (input) => {
-    const { output } = await ai.generate({
-      prompt: `Extract the key story elements from this children's story and return ONLY the requested JSON structure.
+    const promptText = `Extract the key story elements from this children's story and return ONLY the requested JSON structure.
       Invent a fun 2-3 word name for this story's world if not explicitly named (e.g. 'The Crystal Forest', 'Galaxy Station 9').
       
-      Story: ${input.fullStoryText}`,
-      output: { schema: ExtractMemoryOutputSchema },
-    });
+      Story: ${input.fullStoryText}`;
 
-    return output!;
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const { output } = await ai.generate({
+          prompt: promptText,
+          output: { schema: ExtractMemoryOutputSchema },
+        });
+        return output!;
+      } catch (e: any) {
+        lastError = e;
+        const errorMessage = e.message || '';
+        if (errorMessage.includes('503') || errorMessage.includes('UNAVAILABLE') || errorMessage.includes('demand')) {
+          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+          continue;
+        }
+        throw e;
+      }
+    }
+    throw lastError;
   },
 );

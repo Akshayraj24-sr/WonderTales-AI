@@ -68,8 +68,7 @@ const aiStoryGenerationFlow = ai.defineFlow(
          If you reference a specific character from the list, set the referencedUniverseCharacter field to their name.`
       : '';
 
-    const { output } = await ai.generate({
-      prompt: `You are a world-class whimsical storyteller for children and an expert in traditional legends. 
+    const promptText = `You are a world-class whimsical storyteller for children and an expert in traditional legends. 
       Generate a magical story installment in ${input.language}.
       
       Target Age Guidelines:
@@ -97,10 +96,27 @@ const aiStoryGenerationFlow = ai.defineFlow(
       General Requirements:
       - Written entirely in ${input.language}.
       - Each chapter: title, story text (following age guidelines), one emoji, and an English image prompt.
-      - Make it engaging, safe, and beautiful for kids.`,
-      output: { schema: StoryOutputSchema },
-    });
+      - Make it engaging, safe, and beautiful for kids.`;
 
-    return output!;
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const { output } = await ai.generate({
+          prompt: promptText,
+          output: { schema: StoryOutputSchema },
+        });
+        return output!;
+      } catch (e: any) {
+        lastError = e;
+        const errorMessage = e.message || '';
+        if (errorMessage.includes('503') || errorMessage.includes('UNAVAILABLE') || errorMessage.includes('demand')) {
+          // Wait before retry: 1s, 2s, 3s...
+          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+          continue;
+        }
+        throw e;
+      }
+    }
+    throw lastError;
   },
 );

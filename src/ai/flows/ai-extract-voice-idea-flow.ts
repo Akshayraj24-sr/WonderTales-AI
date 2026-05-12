@@ -32,18 +32,33 @@ const extractVoiceIdeaFlow = ai.defineFlow(
     outputSchema: ExtractVoiceIdeaOutputSchema,
   },
   async (input) => {
-    const { output } = await ai.generate({
-      prompt: `A child said this story idea out loud: '${input.transcript}'. 
+    const promptText = `A child said this story idea out loud: '${input.transcript}'. 
       Extract the story elements and return ONLY the requested JSON. 
       If any field cannot be determined from the speech, make a creative child-appropriate guess that fits the theme. 
       character_name should be extracted or default to a fun name. 
       Be generous in interpretation and ensure fields like character_type and setting match common WonderTales options if possible.
       
       WonderTales character types: Wizard, Explorer, Dinosaur, Space Pilot, Dragon, Talking Animal, Cloud Spirit.
-      WonderTales settings: Space, Forest, Ocean, Castle, City.`,
-      output: { schema: ExtractVoiceIdeaOutputSchema },
-    });
+      WonderTales settings: Space, Forest, Ocean, Castle, City.`;
 
-    return output!;
+    let lastError;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const { output } = await ai.generate({
+          prompt: promptText,
+          output: { schema: ExtractVoiceIdeaOutputSchema },
+        });
+        return output!;
+      } catch (e: any) {
+        lastError = e;
+        const errorMessage = e.message || '';
+        if (errorMessage.includes('503') || errorMessage.includes('UNAVAILABLE') || errorMessage.includes('demand')) {
+          await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+          continue;
+        }
+        throw e;
+      }
+    }
+    throw lastError;
   },
 );
